@@ -1,0 +1,27 @@
+手语实验室 · 内置参考模板
+
+原数据为 sorrymaker04 在 ModelScope 上整理的 Spreadthesign_CSL_Dataset（基于手语词典网的中文手语数据集），原始词典为 Spread the Sign。
+https://www.modelscope.cn/datasets/sorrymaker04/Spreadthesign_CSL_Dataset
+https://www.spreadthesign.com/
+数据集卡标注 Apache License 2.0，许可文本附在 LICENSE，单文件版内嵌同一许可文本。此说明仅对应数据集卡的标注，原视频未随页面分发。发布产品或另行分发时需核对原始素材的使用条件。
+
+本项目作了以下处理。裁取真人示范中手势清晰的时段，使用 MediaPipe 检测肩部及手部，计算肩宽归一化位置、手形、深度及手指伸展度。参考模板只含这些数值和帧时间，不含视频、声音和人脸。匹配时可自动镜像，镜像不计作新增示范。
+
+basic 包 CSL_basic_dataset.zip
+SHA256 5af10c0304aa9b38fe702ba8c2458125baaa4c64464339c93033f84195f0037c
+你.mp4    19–39
+好.mp4    30–62
+什么.mp4  24–51
+朋友.mp4  21–57
+喝.mp4    20–47
+红色.mp4  18–37
+睡.mp4    35–69
+
+common 包 CSL_common_dataset.zip
+SHA256 94a0278ed18d646c985cf8f9b2ef2c138431f6cb4b7bb5f756de96e239624b3e
+舒适的.mp4   8–26 和 27–47
+以上帧号从 0 开始，含首尾。两次画圈来自同一段视频，作为“舒服”的近义候选，默认关闭。
+
+原四词名称和动作含义按已有 SignQuest 项目设定，另参考 CNSL-bench 的词条 1925、5541、0548、2648。
+https://github.com/rzhao-zhsq/CNSL-bench/tree/main/data
+本项目没有采用 CNSL-bench 或 NationalCSL-DP 的视频。

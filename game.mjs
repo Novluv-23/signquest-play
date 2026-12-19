@@ -3,7 +3,7 @@ import {words, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game
 import {VOCAB, Tracker} from "./dtw.mjs";
 import {trackBeat, deadline, judgeable} from "./game-dtw.mjs";
 import {GameCamera} from "./game-camera.mjs";
-import {createStudio} from "./game-studio.mjs";
+import {createSync} from "./model-sync.mjs";
 
 const $ = id => document.getElementById(id);
 const music = $('music'), video = $('video'), videoS = $('videoS');
@@ -94,16 +94,16 @@ function ensureLoop(){ if(!raf){ lastNow = performance.now(); raf = requestAnima
 function frame(now){
   raf = 0;
   const dt = Math.max(0, Math.min(.1, (now - lastNow)/1000)); lastNow = now;
-  if(S !== 'PAUSED' && !document.hidden && !studio.active){ clockT += dt; subT += dt; }
+  if(S !== 'PAUSED' && !document.hidden){ clockT += dt; subT += dt; }
   try {
     if(!document.hidden){
-      if(studio.active) studio.tick(now); else update(now,dt);
+      update(now,dt);
       const context=trackingContext();
-      if(context && !(context==='beat'&&R.draining)) cam.pump(context==='studio'?$('bankVideo'):context==='setup'?videoS:video,context,music.currentTime);
+      if(context && !(context==='beat'&&R.draining)) cam.pump(context==='setup'?videoS:video,context,music.currentTime);
     }
   } catch(e){ console.error(e); }
   fxStep(dt);
-  if(!raf && (studio.active || S !== 'INTRO' || particles.length)) raf = requestAnimationFrame(frame);
+  if(!raf && (S !== 'INTRO' || particles.length)) raf = requestAnimationFrame(frame);
 }
 function update(now, dt){
   switch(S){
@@ -124,20 +124,14 @@ function fxResize(){
 }
 addEventListener('resize', ()=>{ fxResize(); measureLane(); });
 function burst(x, y, color, n=18, ring=true){
-  if(settings.reduce){ if(ring) particles.push({kind:'ring',x,y,r:10,life:.35,max:.35,color}); ensureLoop(); return; }
-  if(ring) particles.push({kind:'ring',x,y,r:12,life:.45,max:.45,color});
-  for(let i=0;i<n;i++){
-    const a = Math.random()*Math.PI*2, sp = 120 + Math.random()*260;
-    particles.push({kind:'star',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-80,life:.7+Math.random()*.4,max:1.1,
-      size:5+Math.random()*7,rot:Math.random()*6,color});
+  if(settings.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(ring) particles.push({kind:'ring',x,y,r:12,life:.34,max:.34,color});
+  const count=Math.min(14,Math.ceil(n/2));
+  for(let i=0;i<count;i++){
+    const rot=i*Math.PI*2/count,sp=120+65*Math.random();
+    particles.push({kind:'tick',x:x+20*Math.cos(rot),y:y+20*Math.sin(rot),vx:Math.cos(rot)*sp,vy:Math.sin(rot)*sp,life:.4,max:.4,size:6+Math.random()*6,rot,color});
   }
   ensureLoop();
-}
-function starPath(c, x, y, r, rot){
-  c.beginPath();
-  for(let i=0;i<10;i++){ const rr = i%2 ? r*.45 : r, a = rot + i*Math.PI/5 - Math.PI/2;
-    c[i?'lineTo':'moveTo'](x+Math.cos(a)*rr, y+Math.sin(a)*rr); }
-  c.closePath();
 }
 function fxStep(dt){
   fctx.clearRect(0,0,innerWidth,innerHeight);
@@ -147,17 +141,18 @@ function fxStep(dt){
     const k = p.life/p.max;
     fctx.globalAlpha = Math.min(1, k*1.6);
     if(p.kind==='ring'){
-      fctx.strokeStyle = p.color; fctx.lineWidth = 6*k;
-      fctx.beginPath(); fctx.arc(p.x,p.y,p.r + (1-k)*90,0,7); fctx.stroke();
+      fctx.strokeStyle = p.color; fctx.lineWidth = 3*k;
+      fctx.beginPath(); fctx.arc(p.x,p.y,p.r + (1-k)*50,0,7); fctx.stroke();
     } else {
-      p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 520*dt; p.rot += dt*6;
-      fctx.fillStyle = p.color; starPath(fctx,p.x,p.y,p.size,p.rot); fctx.fill();
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      fctx.strokeStyle=p.color;fctx.lineCap='round';fctx.lineWidth=2.6*k;
+      fctx.beginPath();fctx.moveTo(p.x,p.y);fctx.lineTo(p.x+p.size*k*Math.cos(p.rot),p.y+p.size*k*Math.sin(p.rot));fctx.stroke();
     }
   }
   fctx.globalAlpha = 1;
 }
 function centerOf(el){ const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; }
-const TCOL = ['#ffd23f','#ff8a1f','#43e97b','#3fb6ff'];
+const TCOL = ['#ff8c55','#ffbf78','#8adac2','#b5c8dc'];
 
 /* ---------------- feedback widgets ---------------- */
 function restartAnim(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
@@ -188,8 +183,10 @@ function hideBanner(){ $('banner').classList.remove('on'); }
 /* ---------------- sign picture / demo pane ---------------- */
 let displayed = '';
 function showSign(key){
-  $('observe').hidden=mode==='watch'||studio.ready(key);
-  if(displayed === key) return;
+  $('observe').hidden=mode==='watch'||models.ready(key);
+  if(displayed === key)return;
+  if(!settings.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('sign').animate([{transform:'scale(.97)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'});
   displayed = key;
   const [word, hint, src] = words[key];
   $('word').textContent = word;
@@ -217,8 +214,8 @@ function showNext(key, label){
 /* ---------------- local tracking and independent sign recognition ---------------- */
 let tracker=new Tracker(), seenAt=-99, prevFrame=0;
 const cam=new GameCamera(receiveFrame, cameraLost);
-const studio=createStudio({words,keys:wordOrder,cam,connect,disconnect:stopCamera,
-  reset:resetTracking,refresh:refreshCoverage,loop:ensureLoop});
+const models=createSync({keys:wordOrder,offline:!!document.getElementById('packed'),
+  onChange:()=>{resetTracking();refreshIntro();lobby.updateCoverage()}});
 function resetTracking(){
   tracker=new Tracker();
   prevFrame=0;
@@ -230,7 +227,7 @@ function resetTracking(){
 }
 function stopCamera(){
   cam.stop();
-  for(const v of [video,videoS,$('bankVideo')]) v.srcObject=null;
+  for(const v of [video,videoS]) v.srcObject=null;
   $('camPreview').hidden=true;
   $('camPreview').classList.remove('ok');
   resetTracking();
@@ -239,7 +236,7 @@ async function connect(status){
   try {
     const stream=await cam.open(status);
     if(!stream) return;
-    const players=[video,videoS,$('bankVideo')];
+    const players=[video,videoS];
     for(const v of players) v.srcObject=stream;
     await Promise.allSettled(players.map(v=>v.play()));
     if(cam.stream!==stream) return;
@@ -248,9 +245,7 @@ async function connect(status){
 }
 async function openCamera(){
   $('btnAllow').disabled=true;
-  $('setupBank').disabled=true;
   const connected=await connect(msg=>{$('setupMsg').textContent=msg;});
-  $('setupBank').disabled=false;
   $('btnAllow').disabled=false;
   if(!connected) return;
   mode='cam';
@@ -263,19 +258,16 @@ async function openCamera(){
 }
 function cameraLost(message){
   stopCamera();
-  if(studio.active) studio.lost(message);
   if(S==='CAMERA_SETUP'){
     $('setupMsg').textContent=message;
     $('btnAllow').hidden=false;
     $('btnSetupGo').hidden=true;
   } else if(['WORD_TUTORIAL','SENTENCE_PRACTICE','PLAYING','PAUSED'].includes(S)){
-    if(studio.active) $('bank').close();
     if(S==='PAUSED') setState(prevS);
     pauseGame(message+' 请重新连接摄像头后重试。',true);
   }
 }
 function trackingContext(){
-  if(studio.active) return 'studio';
   if(S==='CAMERA_SETUP') return 'setup';
   if(mode!=='cam' || S==='PAUSED') return '';
   if(S==='WORD_TUTORIAL' && sub==='try') return 'try';
@@ -289,24 +281,19 @@ function receiveFrame(frame,data,flight){
   const {t,h}=frame;
   const tracking=!data.anchor?'请让双肩入镜':!h.length?'请把手移入画面':'检测到'+h.length+'只手';
   if(context==='setup'){
-    $('setupMsg').textContent=tracking+(h.length?' ✓ 可以继续':'');
+    $('setupMsg').textContent=tracking+(data.anchor&&h.length?' ✓ 可以继续':'');
     return;
   }
-  if(studio.recording){studio.receive(frame);return;}
   tracker.push(frame);
-  const hit=tracker.detect(t,studio.pool);
+  const hit=tracker.detect(t,R?.pool||models.pool);
   const live=h.length && t-tracker.lastHit<350 ? tracker.confirmed : null;
-  const label=live?'识别到「'+VOCAB[live.word].name+'」':'未识别';
-  const frames=tracker.frames.reduce((n,f)=>n+Number(!!f.h.length),0);
-  const info=live?(live.origin?'参考':'自录')+' · '+live.frames+' 帧 · 距离 '+live.distance.toFixed(3):
-    h.length?frames+' 帧 · '+(tracker.report?.reason||'正在确认'):tracking;
-  if(context==='studio'){
-    studio.receive(frame,h.length?label+' · '+info:tracking);
-    return;
-  }
-  $('actual').textContent=label;
-  $('actual').classList.toggle('hit',!!live);
-  $('signal').textContent=info+' · 单帧 '+Math.round(performance.now()-t)+' ms';
+  const expected=context==='try'?plan.words[wi]:context==='follow'?chart[idxs[step]].key:displayed;
+  const canScore=models.ready(expected);
+  const label=!data.anchor?'请让双肩入镜':!canScore?'跟练中':live?'识别到「'+VOCAB[live.word].name+'」':!h.length?'未识别':h.length===1&&VOCAB[expected]?.hands===2?'再抬起另一只手':'正在确认动作';
+  const info=!data.anchor?'身体稍向后移':!h.length?tracking:!canScore?'这拍只跟练，不扣分':live?.word===expected?'动作匹配':shortHint[expected]||'保持双肩入镜';
+  if($('actual').textContent!==label)$('actual').textContent=label;
+  $('actual').classList.toggle('hit',canScore&&live?.word===expected);
+  $('signal').textContent=info;
   if(h.length) seenAt=clockT;
   positionHint(data.points,!!data.anchor);
   if(context==='beat'){
@@ -315,7 +302,7 @@ function receiveFrame(frame,data,flight){
   }
   if(prevFrame && h.length) tryActive+=Math.min(.25,(t-prevFrame)/1000);
   prevFrame=t;
-  if(!hit) return;
+  if(!canScore||!hit) return;
   const target=context==='try'?plan.words[wi]:chart[idxs[step]].key;
   if(hit.word===target) {
     if(context==='try') wordSuccess(); else followSuccess();
@@ -336,7 +323,7 @@ let tryActive = 0, sIdx = 0, idxs = [], pracOutcome = null;
 const tierByTime = sec => sec <= 3 ? 0 : sec <= 7 ? 1 : sec <= 14 ? 2 : 3;
 const setProg = pct => { $('prog').style.width = Math.max(0,Math.min(100,pct)) + '%'; $('progWrap').setAttribute('aria-valuenow', Math.round(pct)); };
 function prepGameUI(kind){
-  $('stageTag').textContent = kind==='word' ? '单词热身' : kind==='sent' ? '分句跟练' : scopeTitle();
+  $('stageTag').textContent = kind==='word' ? '逐词练习' : kind==='sent' ? '分句跟练' : scopeTitle();
   $('scoreBox').hidden = kind !== 'show' || mode==='watch';
   $('scoreLbl').textContent = '动作得分';
   dockMode(kind === 'show' ? 'play' : 'tut');
@@ -355,8 +342,6 @@ function layout(solo){
   $('cam').hidden = mode === 'watch';
 }
 function setBtns({replay, primary, skip}){
-  $('tutRecord').hidden=mode!=='cam' || !(sub==='try'||sub==='follow'||(S==='WORD_TUTORIAL'&&sub==='watch'));
-  $('tutRecord').textContent=studio.ready(displayed)?'补录模板':'录制模板';
   $('btnReplay').hidden = !replay; if(replay) $('btnReplay').textContent = replay;
   $('btnPrimary').hidden = !primary; if(primary) $('btnPrimary').textContent = primary;
   $('btnSkip').hidden = !skip; if(skip) $('btnSkip').textContent = skip;
@@ -407,6 +392,8 @@ function stopAll(){
   R = null; resetTracking(); particles.length = 0;
 }
 function beginFlow(target, p){
+  models.check();
+  models.lock();
   if(p) plan = p;
   ac(); unlockAudio();
   if(cam.ready || mode === 'watch'){ launch(target); } else goSetup(target);
@@ -434,39 +421,33 @@ async function goSetup(target){
   $('setupMsg').textContent='正在加载本地手部和肩部模型…';
   try {
     if(!await cam.warm() || S!=='CAMERA_SETUP') return;
-    $('setupMsg').textContent='两个模型已就绪 · 摄像头未开启';
+    $('setupMsg').textContent='准备就绪，可以开启摄像头了';
   } catch(e) {
     stopCamera();
     $('setupMsg').textContent=e.message;
   }
   $('btnAllow').disabled=false;
-  if(!studio.active) $('btnAllow').focus();
+  $('btnAllow').focus();
 }
 function goHome(){
   stopAll(); stopCamera(); closeModals();
   $('ovPause').hidden = true;
   mode = 'cam'; wi = sIdx = 0;
-  setState('INTRO'); screen('sIntro'); refreshIntro();
+  models.unlock();setState('INTRO'); screen('sIntro'); refreshIntro();
   lobby.home();
 }
 function refreshIntro(){
   const keys=fullPlan().words;
-  const count=keys.filter(studio.ready).length;
+  const count=keys.filter(models.ready).length;
   const msg='可识别 '+count+' / '+keys.length+' 个词'+(count===keys.length?' · 全部计分':count?' · 其余跟练':' · 本关仅跟练');
   $('coverCount').textContent=msg;
-  $('setupBank').textContent=msg+' · 管理模板';
-}
-function refreshCoverage(){
-  refreshIntro();
-  if(S==='CAMERA_SETUP' && !studio.active && !cam.worker && !cam.ready) goSetup(afterSetup);
-  if(displayed) $('observe').hidden=mode==='watch'||studio.ready(displayed);
-  if(mode==='cam' && (S==='WORD_TUTORIAL'&&sub==='try'||S==='SENTENCE_PRACTICE'&&sub==='follow')) guideTry();
+  const counted=[...new Set(keys.filter(models.ready))].map(k=>words[k][0]);
+  $('coverage').textContent=counted.length?'计分动作　'+counted.join('、')+(count<keys.length?'　·　其余只跟练':''):'这段只跟练，不计分';
 }
 function guideTry(){
   const text=sub==='try'?'对着摄像头做一遍，不限时':'慢慢跟做，不限时 · '+lineText(plan.sents[sIdx]);
-  if(studio.ready(displayed)) tutMsg(sub==='try'?'试一试':'跟着做',text);
-  else tutMsg('仅跟练','「'+words[displayed][0]+'」还没有模板，录制后再试或跳过');
-  $('tutRecord').textContent=studio.ready(displayed)?'补录模板':'录制模板';
+  if(models.ready(displayed)) tutMsg(sub==='try'?'试一试':'跟着做',text);
+  else tutMsg('仅跟练','「'+words[displayed][0]+'」不计分，做完后点下一步');
 }
 
 /* ---------------- STAGE 01 · WARM UP ---------------- */
@@ -477,7 +458,7 @@ function startWordStage(){
   setState('WORD_TUTORIAL'); screen('sGame'); prepGameUI('word');
   sub = 'intro'; subT = 0;
   layout(true);
-  banner(scopeTitle(), '单词热身', mode === 'watch' ? '先看动作，不使用摄像头' : '一个一个学手语 · 不计时', 1800);
+  banner(scopeTitle(), '逐词练习', mode === 'watch' ? '先看动作，不使用摄像头' : '一个一个学手语 · 不计时', 1800);
   showSign(plan.words[0]); renderDots(); tutMsg('', '');
   setBtns({});
 }
@@ -497,10 +478,10 @@ function startTry(){
   sub = 'try'; subT = 0; tryActive = 0; resetTracking(); seenAt = clockT;
   layout(false); showNext(null);
   guideTry();
-  setBtns({replay:'↺ 再看一次', skip:'跳过'});
+  setBtns({replay:'↺ 再看一次', skip:models.ready(displayed)?'跳过':'下一步'});
 }
 function celebrate(tier, gain){
-  judge(TIERS[tier].name, tier, {gain});
+  judge('动作匹配', tier, {gain});
   sfx.hit(tier);
   const [x,y] = centerOf($('judgeBox'));
   burst(x, y, TCOL[tier], tier === 0 ? 30 : 18);
@@ -511,7 +492,7 @@ function wordSuccess(){
   const tier = tierByTime(tryActive);
   sub = 'success'; subT = 0;
   celebrate(tier);
-  tutMsg(TIERS[tier].name, '');
+  tutMsg('做对了', '「'+words[key][0]+'」');
   setBtns({}); clearPositionHint();
   renderDots(); setProg((wi+1) / plan.words.length * 100);
 }
@@ -520,8 +501,8 @@ function nextWord(){
 }
 function wordsDone(){
   sub = 'done'; subT = 0; setBtns({}); clearJudge();
-  banner(scopeTitle(), '热身完成', '', 2300);
-  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#ffd23f', 40);
+  banner(scopeTitle(), '逐词练习完成', '', 2300);
+  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#ff935c', 40);
 }
 function updateWord(now, dt){
   if(sub === 'intro'){ if(subT > 1.8){ hideBanner(); startWord(0); } return; }
@@ -557,7 +538,7 @@ function startSentence(k){
 function startFollow(){
   sub = 'follow'; subT = 0; step = 0; tryActive = 0; seenAt = clockT;
   layout(false); showFollowStep();
-  setBtns({replay:'↺ 再看一遍', skip:'跳过这个动作'});
+  setBtns({replay:'↺ 再看一遍', skip:models.ready(displayed)?'跳过这个动作':'下一步'});
 }
 function showFollowStep(){
   const key = chart[idxs[step]].key;
@@ -565,6 +546,7 @@ function showFollowStep(){
   const nx = idxs[step+1];
   showNext(nx === undefined ? null : chart[nx].key);
   guideTry();
+  $("btnSkip").textContent=models.ready(key)?"跳过这个动作":"下一步";
   tryActive = 0; resetTracking(); subT = 0;
 }
 function followSuccess(){
@@ -600,7 +582,7 @@ function startPlay(){
 function finishPrac(){
   stopClock();
   const total = R.scored.length, hits = st.hits, pct = hits / (total||1);
-  const msg = !total?'跟练完成':pct === 1 ? 'YOU GOT THE RHYTHM!' : pct >= .75 ? 'AWESOME!' : pct >= .5 ? 'GREAT JOB!' : hits > 0 ? 'NICE WORK!' : 'KEEP GOING!';
+  const msg = !total?'跟练完成':pct===1?'计分动作全部命中':hits?'已跟上 '+hits+' 拍':'再看一次动作图解';
   const tier = pct === 1 ? 0 : pct >= .75 ? 1 : pct >= .5 ? 2 : hits > 0 ? 3 : -1;
   sub = 'sentDone'; subT = 0;
   dockMode('tut'); layout(false); showNext(null);
@@ -646,7 +628,7 @@ function tutorialComplete(){
   stopClock(); R = null;
   setState('TUTORIAL_COMPLETE'); sub = ''; subT = 0; setBtns({});
   banner(scopeTitle(), '跟练完成', '', 2300);
-  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#ffd23f', 40);
+  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#ff935c', 40);
 }
 function goReady(){
   hideBanner(); setState('READY'); screen('sReady');
@@ -659,13 +641,14 @@ function closeTime(i){
   return Math.min(chart[i].at + late, i+1 < chart.length ? openTime(i+1) : clipSeconds);
 }
 function makeRun(kind,lo,hi,rate){
-  const scored=mode==='watch'?[]:judgeable(chart,lo,hi,studio.pool,false);
+  const pool=models.pool;
+  const scored=mode==='watch'?[]:judgeable(chart,lo,hi,pool,false);
   // Keep global beat indexes and audio timestamps. The count-in previews the
   // first sign, and every line starts before its first scoring window opens.
   const tStart=Math.max(0,Math.min(chart[lo].showAt,openTime(lo)));
   const nextLine=lineStarts[chart[hi].line+1];
   const tEnd=nextLine===undefined ? clipSeconds : nextLine-.06;
-  return {kind,lo,hi,rate,scored,events:[],tStart,tEnd,over:false,listening:false};
+  return {kind,lo,hi,rate,pool,scored,events:[],tStart,tEnd,over:false,listening:false};
 }
 function initLane(){
   $('notes').replaceChildren();
@@ -769,6 +752,7 @@ function startShow(){
   setState('PLAYING'); screen('sGame'); prepGameUI('show');
   const line=selectedLine(), notes=line===null ? null : lineNotes(line);
   R = makeRun('show',notes?.[0]??0,notes?.at(-1)??chart.length-1,Number($('tempo').value));
+  $('scoreBox').hidden=R.scored.length===0;
   music.pause(); music.currentTime = R.tStart; music.playbackRate = R.rate;
   initLane(); layout(false); measureLane();
   showScore(); updatePicture(R.tStart); drawLane(R.tStart); renderLyric(R.tStart);
@@ -859,37 +843,61 @@ function mark(i, tier, via){
       $('comboNote').textContent = st.streak + ' COMBO!'; restartAnim($('comboNote'), 'show');
       sfx.combo();
       const [cx,cy] = centerOf($('comboBox'));
-      burst(cx, cy, '#ffd23f', 34);
+      burst(cx, cy, '#ff935c', 34);
     }
     st.score += gain;
-    judge(TIERS[tier].name, tier, {gain:'+' + gain});
+    judge(['正中节拍','节奏很准','跟上了','动作正确'][tier], tier, {gain:'「'+words[chart[i].key][0]+'」 +'+gain});
     sfx.hit(tier); burst(x, y, TCOL[tier], tier === 0 ? 24 : 14);
     zone.classList.remove('hit0','hit1','hit2','hit3'); void zone.offsetWidth; zone.classList.add('hit' + tier);
     setCombo(st.streak);
   } else {
     st.streak = 0; st.miss++;
-    judge('KEEP GOING!', -1); sfx.soft(); setCombo(0);
+    judge('错过「'+words[chart[i].key][0]+'」', -1); sfx.soft(); setCombo(0);
   }
   showScore();
+}
+function renderRecap(watching){
+  const cards=$('recapCards'),hint=$('recapHint');
+  $('recapScope').textContent=scopeTitle()+'　·　'+(R.hi-R.lo+1)+' 拍　·　'+R.rate+'×';
+  $('sResults').scrollTop=0;
+  $('sResults').classList.toggle('practiceOnly',watching);
+  $('review').hidden=watching;
+  cards.replaceChildren();
+  const items=watching?fullPlan().words:lastMissed;
+  $('recap').hidden=!items.length;
+  for(const key of items){
+    const [label,text,src]=words[key],card=document.createElement('button');
+    const img=document.createElement('img');
+    img.src=src;img.alt='';
+    card.type='button';card.append(img,label);card.setAttribute('aria-pressed','false');
+    card.onclick=()=>{
+     for(const b of cards.children)b.setAttribute('aria-pressed',String(b===card));
+     hint.textContent='「'+label+'」'+text;
+     if(!settings.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+       hint.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:165});
+    };
+    cards.append(card);
+  }
+  cards.firstElementChild?.click();
+  cards.scrollLeft=0;
 }
 function finishShow(){
   stopClock(); clearPositionHint(); $('count').classList.remove('on');
   const total = R.scored.length, all=R.hi-R.lo+1, unscored=all-total;
-  const watching = mode==='watch';
+  const watching = mode==='watch'||total===0;
   for(const box of $('sResults').querySelectorAll('.resMain,.statGrid,.resLine')) box.hidden=watching;
   const pct = st.hits / (total||1), perfect = st.counts[0] / (total||1);
   const rank = unscored?'–':pct===1 && perfect>=.5?'S':pct>=.85?'A':pct>=.65?'B':pct>=.4?'C':'D';
   const stars = unscored ? 0 : pct>=.9 ? 3 : pct>=.65 ? 2 : pct>=.4 ? 1 : 0;
   const full = st.hits === all;
   lastMissed = [...new Set(R.scored.filter(i=>results[i]?.tier<0).map(i=>chart[i].key))];
-  const missing=[...new Set(chart.slice(R.lo,R.hi+1).map(n=>n.key).filter(k=>!studio.ready(k)))];
-  $('resTitle').textContent=full?'挑战成功':unscored?'跟练完成':'本次挑战';
+
+  $('resTitle').textContent=full?'挑战成功':watching?'跟练完成':st.hits===total?'计分动作全部命中':'本次挑战';
   $('btnNextLevel').hidden=selectedLine()===null;
   $('btnNextLevel').textContent=selectedLine()===3?'完整挑战':'下一关';
-  $('resultBank').hidden=watching;
-  $('resultBank').onclick=()=>studio.open(missing[0]||lastMissed[0]||'you');
   $('btnPracAgain').textContent=lastMissed.length?'重练漏拍动作':'分步教学';
   setState('RESULTS'); screen('sResults');
+  renderRecap(watching);
   $('resFull').hidden = !full;
   $('resRank').textContent = rank;
   $('resRank').hidden=$('resStars').hidden=unscored>0;
@@ -899,19 +907,19 @@ function finishShow(){
   $('resMetric').textContent = '动作命中';
   $('resBest').textContent = st.best; $('resDone').textContent = total?st.hits + ' / ' + total:'未计分';
   resTarget = st.score; resT = 0; $('resScore').textContent = '0';
-  $('resNote').textContent = watching ? '本次跟练未开启摄像头，不计分。'
-    : '共 '+all+' 拍，计分 '+total+' 拍。'+(unscored?unscored+' 拍仅跟练，本次不评级。待录「'+missing.map(k=>words[k][0]).join('、')+'」。':'评级反映动作匹配和节奏。');
+  $('resNote').textContent = watching ? (mode==='watch'?'本次跟练未开启摄像头，不计分。':'这一句只跟练，不计分。可以回看下面的动作图解。')
+    : '共 '+all+' 拍，计分 '+total+' 拍。'+(unscored?unscored+' 拍只跟练，不影响命中率。':'评级反映动作匹配和节奏。');
   const list = $('reviewList'); list.replaceChildren();
   $('reviewSum').textContent = watching ? '回顾本关手语' : '实际识别记录 · '+R.events.length+' 次　漏拍动作 · '+lastMissed.length+' 个';
   if(!watching){
     if(!R.events.length) list.textContent='未识别到动作';
     for(const ev of R.events){
       const row=document.createElement('p');
-      row.textContent=(ev.t-R.tStart).toFixed(2)+' 秒　'+VOCAB[ev.word].name+' · '+(ev.index==null?'未计分':'第 '+(ev.index-R.lo+1)+' 拍')+' · '+ev.frames+' 帧 · 距离 '+ev.distance.toFixed(3);
+      row.textContent=(ev.t-R.tStart).toFixed(2)+' 秒　'+VOCAB[ev.word].name+' · '+(ev.index==null?'未计分':'第 '+(ev.index-R.lo+1)+' 拍');
       list.append(row);
     }
   }
-  (watching ? fullPlan().words : lastMissed).forEach(key => {
+  lastMissed.forEach(key => {
     const d = document.createElement('div'); d.className = 'revItem';
     const img = document.createElement('img'); img.src = words[key][2]; img.alt = words[key][0] + '的动作图解';
     const box = document.createElement('div'); const b = document.createElement('b'); b.textContent = words[key][0];
@@ -919,9 +927,15 @@ function finishShow(){
     box.append(b, p); d.append(img, box); list.append(d);
   });
   $('review').open = false;
+  if(watching) lobby.record({scope:$('scope').value,mode:'watch',rate:R.rate,hits:0,total:0,all});
   if(!watching) lobby.record({scope:$('scope').value,mode:'cam',rate:R.rate,score:st.score,hits:st.hits,total,all,best:st.best,rank});
-  R = null; sfx.fanfare();
-  burst(innerWidth/2, innerHeight*.3, '#ffd23f', 50); burst(innerWidth*.25, innerHeight*.4, '#ff6b5e', 24, false); burst(innerWidth*.75, innerHeight*.4, '#43e97b', 24, false);
+  R = null; models.unlock();sfx.fanfare();
+  say($('resTitle').textContent+'。'+$('resNote').textContent);
+  if(!settings.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    [...$('recapCards').children].forEach((card,i)=>card.animate(
+      [{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:230,delay:Math.min(i,4)*46,fill:'backwards',easing:'ease-out'}));
+  }
   $('btnAgain').focus();
 }
 let lastMissed = [], resTarget = 0, resT = 0;
@@ -958,7 +972,7 @@ function openSettings(){
   $('ovSettings').hidden = false; modalOpen = 'settings';
   const inHome = S === 'INTRO';
   $('camState').textContent = cam.ready ? '已开启（本机处理）' : mode === 'watch' ? '未使用 · 自主跟练' : '未开启';
-  $('btnCamToggle').hidden = true; $('openBank').hidden = !inHome;
+  $('btnCamToggle').hidden = true;
   $('btnCamToggle').textContent = '检查 / 开启摄像头';
   $('setMusic').focus();
 }
@@ -990,8 +1004,6 @@ $('detailBtn').onclick = () => toggleDetail();
 $('scope').onchange=refreshIntro;
 $('btnStart').onclick = () => beginFlow('show', fullPlan());
 $('btnPractice').onclick = () => beginFlow('tutorial', fullPlan());
-$('btnBank').onclick=$('setupBank').onclick=()=>studio.open();
-$('tutRecord').onclick=()=>studio.open(displayed);
 $('gear').onclick = openSettings;
 $('aboutLink').onclick = openAbout;
 $('btnAllow').onclick = openCamera;
@@ -1023,7 +1035,6 @@ $('setSpeed').onchange = e => { settings.speed = e.target.value; applySettings()
 $('setReduce').onchange = e => { settings.reduce = e.target.checked; applySettings(); };
 music.onerror = () => { if(['PLAYING','SENTENCE_PRACTICE'].includes(S)) pauseGame('歌曲音频加载失败，请刷新页面重试。', true); };
 document.addEventListener('keydown', e => {
-  if(studio.active) return;
   if(e.code === 'Escape'){
     if(modalOpen === 'about' || modalOpen === 'about>settings') closeAbout();
     else if(modalOpen === 'settings') closeSettings();
@@ -1037,17 +1048,18 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => {
   if(document.hidden){
-    studio.cancel();resetTracking();
-    if(!studio.active) pauseGame();
-  } else if(!studio.active && ['INTRO','CAMERA_SETUP'].includes(S)) studio.load();
+    resetTracking();
+    pauseGame();
+  } else models.check();
 });
-addEventListener('focus',()=>{if(!studio.active && ['INTRO','CAMERA_SETUP'].includes(S)) studio.load();});
 addEventListener('pagehide', () => { stopAll(); stopCamera(); });
 addEventListener('pageshow', e => { if(e.persisted) goHome(); });
 
 /* ---------------- boot ---------------- */
-$('back').hidden = new URLSearchParams(location.search).get('from') !== 'game';
+
 for(const [, , src] of Object.values(words)){ const im = new Image(); im.src = src; }
 fxResize(); applySettings(); initLane(); refreshIntro(); screen('sIntro');
-const lobby = createLobby({words,chart,lineText,studio,music,settings});
-studio.load();
+const lobby = createLobby({words,chart,lineText,models,music,settings});
+models.check();
+setInterval(()=>{if(!document.hidden)models.check()},300000);
+addEventListener('focus',()=>models.check());

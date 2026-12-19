@@ -3,7 +3,7 @@
 原数据为 sorrymaker04 在 ModelScope 上整理的 Spreadthesign_CSL_Dataset（基于手语词典网的中文手语数据集），原始词典为 Spread the Sign。
 https://www.modelscope.cn/datasets/sorrymaker04/Spreadthesign_CSL_Dataset
 https://www.spreadthesign.com/
-数据集卡标注 Apache License 2.0，许可文本附在 LICENSE，单文件版内嵌同一许可文本。此说明仅对应数据集卡的标注，原视频未随页面分发。发布产品或另行分发时需核对原始素材的使用条件。
+数据集卡标注 Apache License 2.0，许可文本附在 vendor/LICENSE，单文件版内嵌同一许可文本。此说明仅对应数据集卡的标注，原视频未随页面分发。发布产品或另行分发时需核对原始素材的使用条件。
 
 本项目作了以下处理。裁取真人示范中手势清晰的时段，使用 MediaPipe 检测肩部及手部，计算肩宽归一化位置、手形、深度及手指伸展度。参考模板只含这些数值和帧时间，不含视频、声音和人脸。匹配时可自动镜像，镜像不计作新增示范。
 

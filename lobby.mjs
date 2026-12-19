@@ -1,5 +1,5 @@
-import {icon} from './icons.mjs';
-import {makeTransport,waveform} from './instrument.mjs';
+import {icon} from './icons.mjs?v=06';
+import {makeTransport,waveform} from './instrument.mjs?v=06';
 const staff='<svg class="staff" viewBox="0 0 1040 380" fill="none" preserveAspectRatio="none" aria-hidden="true">'+[0,1,2,3,4].map(i=>'<path d="M300 '+(398+i*13)+' C 630 '+(225+i*17)+' 837 '+(457+i*17)+' 1080 '+(50+i*15)+'"/>').join('')+'</svg>';
 const nav=[['home','首页','home'],['levels','音乐闯关','note'],['library','手语图鉴','book'],['history','我的记录','stats']];
 const cards=[['library','cards','手语图鉴','看图学 13 个手语词'],['quiz','cube','记忆挑战','看动作，猜词义']];
@@ -92,7 +92,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
    <h2 id="sheetTitle">${title(v)}</h2><p>${caption}</p>
    <div class="qchips">${[...new Set(notes.map(n=>n.key))].map(k=>'<span class="'+(models.ready(k)?'scorable':'')+'">'+(models.ready(k)?icon('check'):'')+words[k][0]+'</span>').join('')}</div>
    <h3>选择速度</h3><div class="qtempo">${speeds.map(([v,t,n])=>`<button data-speed="${v}" aria-pressed="${v===tempo.value}">${t} <b>${n}</b></button>`).join('')}</div>
-   <p class="qnotice">${ready===0?'这句暂时只跟练，摄像头模式不计分。':ready===notes.length?'摄像头可为本关全部动作计分。':'摄像头可为 '+ready+' / '+notes.length+' 拍计分。打勾的词可以得分，其余只跟练。'}</p>
+   <p class="qnotice">${ready===0?'这句暂时只跟练，摄像头模式不计分。':ready===notes.length?'单手动作左右手都可以。看图就能开始，稍晚完成也计分。':'摄像头可为 '+ready+' / '+notes.length+' 拍计分。打勾的词可以得分，其余只跟练。'}</p>
    <button class="qmainbtn" data-launch="cam">${icon('cam')} ${ready?'开始手语挑战':'开始摄像头跟练'}</button>
    <div class="pair"><button class="outline" data-launch="learn">分步教学</button></div>`);
  }
@@ -154,7 +154,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
  function help(){
   showSheet(`<div class="qeyebrow">SignQuest</div><h2 id="sheetTitle">怎么玩？</h2>
     <div class="steps"><b>1　选一句，先看动作</b><p>从「音乐闯关」选一关。初次练习建议用 0.6 倍速，点「分步教学」逐个看图。</p>
-    <b>2　跟着节拍做手语</b><p>让双手和双肩入镜。提前看图准备，音符到圈时做动作。有模板的动作才计分，画面只在本机处理。</p>
+    <b>2　跟着节拍做手语</b><p>让双手和双肩入镜。看到图就可以开始，音符到圈时做最合拍。有模板的动作才计分，画面只在本机处理。</p>
     <b>3　随时回练</b><p>不开摄像头也能跟着图解做手语。想复习时，到练习室看图猜词。</p></div>
     <button class="qmainbtn" data-go="levels">去选关 ${icon('arrow')}</button>`);
  }

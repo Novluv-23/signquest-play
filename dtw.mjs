@@ -192,24 +192,34 @@ function sequence(frames,count) {
     }
     motion.push({dx,dy,net:Math.hypot(dx,dy),turn:area/(2*size*size+1e-6)});
   }
-  return {data,range,motion,dim,count,duration,frames:frames.length};
+  let midX=0,midY=0;
+  for(let i=0;i<data.length;i+=WIDTH){
+    midX+=data[i]/(STEPS*count);midY+=data[i+1]/(STEPS*count);
+  }
+  return {data,range,motion,dim,count,duration,frames:frames.length,midX,midY};
 }
 
 export function prepare(sample) {
   const word=sample.word, seq=sequence(sample.frames,VOCAB[word].hands);
-  if (seq.count===2) return {word,seq};
-  // Reflect an entire template once, including the motion direction and all
-  // wrist-relative x coordinates. Preserve depth, scale and finger extension.
-  const mirrored=sample.frames.map(({t,v})=>{
-    const reflected=v.slice();
-    reflected[0]=-v[0];
-    for (let j=3;j<WIDTH-5;j+=3) reflected[j]=-v[j];
-    return {t,v:reflected};
-  });
+  function reflect(v){
+    const hand=v.slice();
+    hand[0]=-hand[0];
+    for(let j=3;j<WIDTH-5;j+=3)hand[j]=-hand[j];
+    return hand;
+  }
+  // Two-hand features are sorted by screen x, so reflecting a pair also
+  // swaps the two blocks. A missing hand is never synthesised.
+  if(seq.count===2){
+    const reverse=sample.frames.map(({t,v})=>({
+      t,v:reflect(v.slice(WIDTH)).concat(reflect(v.slice(0,WIDTH)))
+    }));
+    return {word,seq,rhythmMirror:sequence(reverse,2)};
+  }
+  const mirrored=sample.frames.map(({t,v})=>({t,v:reflect(v)}));
   const alternatives=[sequence(mirrored,1)];
-  if(word==="comfort"){
-    // Some signers change hand but keep the same physical direction of rotation.
-    // Reflect the hand and circle center, keeping displacement about the center.
+  if(!VOCAB[word].extra || word==="red"){
+    // A player can switch hands while keeping the same path through space.
+    // Keep displacement and reflect the hand shape about the new centre.
     const xs=sample.frames.map(f=>f.v[0]);
     const shift=Math.min(...xs)+Math.max(...xs);
     mirrored.forEach(({v},i)=>{v[0]=xs[i]-shift;});
@@ -218,11 +228,11 @@ export function prepare(sample) {
   return {word,seq,alternatives};
 }
 
-function frameCost(a,b,i,j,dim) {
+function frameCost(a,b,i,j,dim,offsetX,offsetY) {
   let sum = 0;
   for (let k=0; k<dim; k+=WIDTH) {
     const u=i*dim+k, v=j*dim+k;
-    const x=a[u]-b[v], y=a[u+1]-b[v+1], z=a[u+2]-b[v+2];
+    const x=a[u]-b[v]-offsetX, y=a[u+1]-b[v+1]-offsetY, z=a[u+2]-b[v+2];
     let shape=0, curl=0;
     for (let c=3; c<WIDTH-5; c++) {
       const d = a[u+c]-b[v+c];
@@ -239,25 +249,35 @@ function frameCost(a,b,i,j,dim) {
 }
 
 // Symmetric step weights give every complete alignment the same divisor.
-function dtw(a,b) {
+function dtw(a,b, rhythm=false) {
   let penalty = 0;
   for (let k=0;k<a.count;k++) {
     const x=a.range[k], y=b.range[k];
     const ref=a.motion[k], cur=b.motion[k];
-    if (x>0.14 && y<x*0.40) return Infinity;
-    if (ref.net>0.20 && ref.net>0.65*x &&
-        ref.dx*cur.dx+ref.dy*cur.dy<0.20*ref.net*ref.net) return Infinity;
-    if (x>0.16 && Math.abs(ref.turn)>0.14 &&
-        Math.sign(ref.turn)*cur.turn<0.035) return Infinity;
+    // Small movement of a supporting hand varies across performances.
+    const support=rhythm && a.count===2 && x<.30 && a.range[1-k]>2*x;
+    if (!support && x>0.14 && y<x*(rhythm ? .28 : .40)) return Infinity;
+    if (!support && ref.net>0.20 && ref.net>0.65*x &&
+        ref.dx*cur.dx+ref.dy*cur.dy<(rhythm ? .10 : .20)*ref.net*ref.net) return Infinity;
+    if (!support && x>0.16 && Math.abs(ref.turn)>0.14 &&
+        Math.sign(ref.turn)*cur.turn<0.035) {
+      if(!rhythm || Math.sign(ref.turn)*cur.turn<-.045) return Infinity;
+      penalty+=.04;
+    }
     penalty += Math.abs(x-y)*0.18/a.count;
   }
+  // A limited constant shift absorbs stance and camera framing. Do not
+  // normalise each frame independently: travel, shape and height still matter.
+  const adjust=rhythm;
+  const offsetX=adjust?Math.max(-.24,Math.min(.24,(a.midX-b.midX)*.68)):0;
+  const offsetY=adjust?Math.max(-.11,Math.min(.11,(a.midY-b.midY)*.48)):0;
   let prev=new Float32Array(STEPS+1).fill(Infinity);
   let cur=new Float32Array(STEPS+1);
   prev[0]=0;
   for (let i=1; i<=STEPS; i++) {
     cur.fill(Infinity);
     for (let j=Math.max(1,i-BAND);j<=Math.min(STEPS,i+BAND);j++) {
-      const cost=frameCost(a.data,b.data,i-1,j-1,a.dim);
+      const cost=frameCost(a.data,b.data,i-1,j-1,a.dim,offsetX,offsetY);
       cur[j]=Math.min(prev[j-1]+2*cost,prev[j]+cost+0.018,cur[j-1]+cost+0.018);
     }
     [prev,cur]=[cur,prev];
@@ -265,39 +285,57 @@ function dtw(a,b) {
   return prev[STEPS]/(2*STEPS)+penalty;
 }
 
-function windows(frames,count) {
+function windows(frames,count,rhythm) {
   const latest=frames.at(-1)?.t;
   return paths(frames,count).flatMap(({id,points})=>{
     if(!points.length || latest-points.at(-1).t>(count===2?160:0)) return [];
-    return segments(points,count).map(c=>({...c,track:id}));
+    return segments(points,count,rhythm).map(c=>({...c,track:id}));
   });
 }
 
-function segments(seq,count) {
+function segments(seq,count,rhythm) {
   for (let i=seq.length-1;i>0;i--) {
     if (seq[i].t-seq[i-1].t>GAP) { seq=seq.slice(i); break; }
   }
-  if (seq.length<MIN_FRAMES || span(seq)<700) return [];
+  // Live play at 8–12 fps needs short windows. Template capture stays strict.
+  const minFrames=rhythm?4:MIN_FRAMES,minMs=rhythm?280:700;
+  if (seq.length<minFrames || span(seq)<minMs) return [];
   const starts = new Set([0]);
-  for (const ms of [850,1150,1500,1900,2350,2850,3450,4000]) {
+  for (const ms of [...(rhythm?[360,450,540,650,750]:[]),850,1150,1500,1900,2350,2850,3450,4000]) {
     const start = seq.findIndex(f=>f.t>=seq.at(-1).t-ms);
-    if (seq.length-start>=MIN_FRAMES && seq.at(-1).t-seq[start].t>=700) starts.add(start);
+    if (seq.length-start>=minFrames && seq.at(-1).t-seq[start].t>=minMs) starts.add(start);
   }
-  return Array.from(starts, i=>sequence(seq.slice(i),count));
+  return Array.from(starts,i=>{
+    const frames=seq.slice(i),chunk=sequence(frames,count);
+    if(rhythm){
+      // Do not mistake the single jump from the preceding pose for a dynamic sign.
+      let moving=0;
+      for(let j=1;j<frames.length&&moving<2;j++){
+        const a=frames[j-1].v,b=frames[j].v;
+        for(let k=0;k<count*WIDTH;k+=WIDTH){
+          if(Math.hypot(a[k]-b[k],a[k+1]-b[k+1])>.006){moving++;break}
+        }
+      }
+      chunk.moving=moving;
+    }
+    return chunk;
+  });
 }
 
-export function match(frames,templates,limit=DEFAULT_LIMIT) {
+export function match(frames,templates,limit=DEFAULT_LIMIT,rhythm=false) {
   const candidates={}, byWord={};
   let compared = false;
-  for (const {word,seq,alternatives=[],origin} of templates) {
-    const chunks=candidates[seq.count] ??= windows(frames,seq.count);
+  for (const {word,seq,alternatives=[],rhythmMirror,origin} of templates) {
+    const references=rhythm && rhythmMirror ? [seq,rhythmMirror] : [seq,...alternatives];
+    const chunks=candidates[seq.count] ??= windows(frames,seq.count,rhythm);
     // Each physical hand and each template competes separately. An unrelated
     // second template must not increase the best distance for the other hand.
     for (const c of chunks) {
-      if (c.duration<seq.duration*0.42 || c.duration>seq.duration*1.80) continue;
+      if (c.duration<seq.duration*(rhythm ? .18 : .42) || c.duration>seq.duration*1.80) continue;
+      if(rhythm && VOCAB[word].minRange!==0 && (c.moving<2 || Math.max(...c.range)<.022)) continue;
       compared = true;
-      for (const reference of [seq,...alternatives]) {
-        const distance=dtw(reference,c);
+      for (const reference of references) {
+        const distance=dtw(reference,c,rhythm)+(rhythm && c.frames<6 ? .025 : 0);
         if (distance<(byWord[word]?.distance??Infinity)) {
           byWord[word]={word,distance,frames:c.frames,ms:c.duration,track:c.track,mirrored:reference!==seq};
           if (origin) byWord[word].origin=origin;
@@ -313,7 +351,7 @@ export function match(frames,templates,limit=DEFAULT_LIMIT) {
   else if (!best && !candidates[1] && frames.at(-1)?.h.length===1) reason="请让双手同时入镜";
   else if (!best) reason="等待足够的连续动作帧";
   else if (best.distance>limit) reason="与模板距离过大";
-  else if (next && next.distance-best.distance<0.045) reason="两个动作过于接近";
+  else if (next && next.distance-best.distance<(rhythm ? .018 : .045)) reason="两个动作过于接近";
   return {ranking, reason, result:reason?null:best};
 }
 
@@ -340,15 +378,18 @@ export class Tracker {
     if (frame.h.length || this.frames.length) this.frames.push({...frame,handIds:this.hands.assign(frame)});
     while (this.frames.length && frame.t-this.frames[0].t>WINDOW) this.frames.shift();
   }
-  detect(t,templates,limit) {
-    if (t-this.lastMatch<120 || !this.frames.at(-1)?.h.length) return null;
+  detect(t,templates,limit,rhythm=false) {
+    if (t-this.lastMatch<(rhythm?80:120) || !this.frames.at(-1)?.h.length) return null;
     this.lastMatch=t;
     const start=performance.now();
-    const report=match(this.frames,templates,limit);
+    const report=match(this.frames,templates,limit??(rhythm ? .445 : DEFAULT_LIMIT),rhythm);
     this.report={...report,elapsed:performance.now()-start};
     const hit=report.result;
     let event=null;
-    if (hit && hit.word===this.previous?.word && hit.track===this.previous.track) {
+    // A short but very clear sign can finish between two samples of the matcher.
+    const clear=rhythm && hit && hit.distance<.245 && hit.ms>=300 &&
+      (!report.ranking[1] || report.ranking[1].distance-hit.distance>.060);
+    if (hit && (clear || (hit.word===this.previous?.word && hit.track===this.previous.track))) {
       if (hit.word!==this.confirmed?.word || hit.track!==this.confirmed.track) event=hit;
       this.confirmed=hit;
       this.lastHit=t;

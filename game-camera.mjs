@@ -1,4 +1,4 @@
-import {features} from "./dtw.mjs";
+import {features} from "./dtw.mjs?v=06";
 
 // One transferable image at a time. Retire both detector and stream on exit.
 // Tag frames *before* inference so a late response can't leak into another run.

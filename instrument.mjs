@@ -1,5 +1,5 @@
 // Separate preview transport: the challenge keeps its own unmodified audio clock.
-import {icon} from './icons.mjs';
+import {icon} from './icons.mjs?v=06';
 export function makeTransport(main,music,settings){
  const audio=music.cloneNode();audio.removeAttribute('id');audio.preload='none';
  let context,analyser,bands,frame,session=0,energy=0,last=0;

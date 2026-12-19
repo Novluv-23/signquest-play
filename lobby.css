@@ -361,3 +361,10 @@
 #sGame .hudBrand b{color:#cfbaff}
 #sGame #btnPause{background:#3a325b;border-color:#655984}
 #sGame .note{--red:#ab8cff;--wine:#34235a}
+
+#ovSettings .panel{max-height:calc(100dvh - 32px);overflow:auto}
+.syncControl{border-radius:15px;background:#8875ca15;padding:12px 14px;font-size:14px}
+.syncControl div{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12px}
+.syncControl input[type=range]{flex:1;min-width:0;accent-color:#764de1}
+.syncControl output{font-weight:600;font-variant-numeric:tabular-nums}
+#resetSync{float:right;font-size:12px;color:inherit;text-decoration:underline;background:none;border:none;padding:0;cursor:pointer}

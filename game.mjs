@@ -1,9 +1,9 @@
-import {createLobby} from './lobby.mjs';
-import {words, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs";
-import {VOCAB, Tracker} from "./dtw.mjs";
-import {trackBeat, deadline, judgeable} from "./game-dtw.mjs";
-import {GameCamera} from "./game-camera.mjs";
-import {createSync} from "./model-sync.mjs";
+import {createLobby} from './lobby.mjs?v=06';
+import {words, syllables, songTime, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs?v=06";
+import {VOCAB, Tracker} from "./dtw.mjs?v=06";
+import {trackBeat, deadline, judgeable} from "./game-dtw.mjs?v=06";
+import {GameCamera} from "./game-camera.mjs?v=06";
+import {createSync} from "./model-sync.mjs?v=06";
 
 const $ = id => document.getElementById(id);
 const music = $('music'), video = $('video'), videoS = $('videoS');
@@ -28,10 +28,13 @@ const store = {
   get(){ try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch { return {}; } },
   set(o){ try { localStorage.setItem(SKEY, JSON.stringify({...store.get(), ...o})); } catch {} }
 };
-const settings = Object.assign({musicVol:.8, sfxVol:.7, speed:'auto',
+const settings = Object.assign({musicVol:.8, sfxVol:.7, leadMs:80, speed:'auto',
   reduce: matchMedia('(prefers-reduced-motion: reduce)').matches}, store.get().settings || {});
 function applySettings(){
   music.volume = settings.musicVol;
+  const lead=settings.leadMs;
+  $('setSync').value=lead;
+  $('syncValue').textContent=lead===0?'原始时间':(lead>0?'提前':'推后')+Math.abs(lead)+' 毫秒';
   document.documentElement.classList.toggle('reduce', settings.reduce);
   $('setMusic').value = settings.musicVol; $('setSfx').value = settings.sfxVol;
   $('setSpeed').value = settings.speed; $('setReduce').checked = settings.reduce;
@@ -77,7 +80,7 @@ let tryT = 0, afterSetup = 'tutorial', settingsFrom = '', modalOpen = '';
 const wordState = {};            // key -> 'done' | 'skip'
 let R = null;                    // active rhythm run
 let st = newStats();
-let results = [], cueIndex = -1, noteEls = [], hitX = .14, pxPerSec = 200;
+let results = [], noteEls = [], hitX = .14, pxPerSec = 200;
 function newStats(){ return {score:0, streak:0, best:0, counts:[0,0,0,0], hits:0, miss:0}; }
 const timers = new Set();
 const later = (fn, ms) => { const id = setTimeout(()=>{ timers.delete(id); fn(); }, ms); timers.add(id); return id; };
@@ -190,7 +193,7 @@ function showSign(key){
   displayed = key;
   const [word, hint, src] = words[key];
   $('word').textContent = word;
-  $('hint').textContent = shortHint[key] || '';
+  $('hint').textContent = (VOCAB[key].hands===1?'左右手均可 · ':'')+(shortHint[key] || '');
   $('detail').textContent = hint; $('detail').hidden = true;
   $('detailBtn').setAttribute('aria-expanded','false'); $('detailBtn').textContent = '更多提示';
   $('caption').textContent = key === 'wrist' ? '手腕位置 · 情境示意' :
@@ -206,7 +209,7 @@ function showNext(key, label){
   const box = $('nextBox');
   if(!key){ box.style.visibility = 'hidden'; return; }
   box.style.visibility = 'visible';
-  $('nextImg').src = words[key][2]; $('nextImg').alt = words[key][0] + '的动作图解';
+  if($('nextWord').textContent!==words[key][0]) $('nextImg').src = words[key][2]; $('nextImg').alt = words[key][0] + '的动作图解';
   $('nextWord').textContent = words[key][0];
   const l = $('nextLabel'); l.textContent = label || '下一个'; l.classList.toggle('go', label === '准备');
 }
@@ -285,7 +288,7 @@ function receiveFrame(frame,data,flight){
     return;
   }
   tracker.push(frame);
-  const hit=tracker.detect(t,R?.pool||models.pool);
+  const hit=tracker.detect(t,R?.pool||models.pool,undefined,context==="beat");
   const live=h.length && t-tracker.lastHit<350 ? tracker.confirmed : null;
   const expected=context==='try'?plan.words[wi]:context==='follow'?chart[idxs[step]].key:displayed;
   const canScore=models.ready(expected);
@@ -297,7 +300,7 @@ function receiveFrame(frame,data,flight){
   if(h.length) seenAt=clockT;
   positionHint(data.points,!!data.anchor);
   if(context==='beat'){
-    processHit(hit,t,flight.mediaTime);
+    processHit(hit,t,songTime(flight.mediaTime,R.rate,settings.leadMs));
     return;
   }
   if(prevFrame && h.length) tryActive+=Math.min(.25,(t-prevFrame)/1000);
@@ -571,7 +574,7 @@ function startPlay(){
   dockMode('play'); layout(false); setCombo(0); clearJudge();
   $('scoreBox').hidden = true;
   const lo = idxs[0], hi = idxs.at(-1), rate = pracRate();
-  st = newStats(); results = []; cueIndex = -1; resetTracking();
+  st = newStats(); results = []; resetTracking();
   R = makeRun('prac',lo,hi,rate);
   music.currentTime = R.tStart; music.playbackRate = rate;
   $('timeLbl').textContent = rate === 1 ? '原速' : rate + ' 倍速';
@@ -690,7 +693,8 @@ function drawLane(t){
     el.classList.toggle('done', !!(r && r.tier >= 0));
     el.classList.toggle('miss', !!(r && r.tier < 0));
   });
-  $('hitzone').classList.toggle('live', cueIndex >= 0);
+  // The visual pulse only marks an onset. The longer grace interval is for scoring.
+  $('hitzone').classList.toggle('live',chart.some((n,i)=>i>=R.lo&&i<=R.hi&&Math.abs(n.at-t)<.14*R.rate));
   if(R && R.kind === 'show'){
     const elapsed=Math.min(t,R.tEnd)-R.tStart;
     $('timeLbl').textContent = R.rate+'×　'+clock(elapsed)+' / '+clock(Math.round(R.tEnd-R.tStart));
@@ -699,31 +703,31 @@ function drawLane(t){
 const clock = t => '0:' + String(Math.max(0, Math.floor(t))).padStart(2, '0');
 let lyricState = '';
 function renderLyric(t){
-  const lineIndex = R && chart[R.lo].line===chart[R.hi].line ? chart[R.lo].line : lineStarts.filter(at => at <= t).length - 1;
-  const sung = chart.reduce((last,n,i) => n.line === lineIndex && n.at <= t ? i : last, -1);
-  const syl = titleBeats[chart[sung]?.key];
-  const vis = syl ? syl.filter(at => t >= at).length : 0;
-  const state = lineIndex + '/' + sung + '/' + vis;
-  if(state === lyricState) return; lyricState = state;
-  const line = $('lyricLine');
-  if(lineIndex < 0){ line.textContent = '准备 · 等「你」到达判定圈'; return; }
-  line.replaceChildren();
-  if(lineIndex === 1) line.append('却又');
-  chart.forEach((note,i) => {
-    if(note.line !== lineIndex) return;
-    if(titleBeats[note.key] && t < note.at) return;
-    const span = document.createElement('span');
-    span.textContent = titleBeats[note.key] && i === sung ? note.lyric.slice(0, vis) : note.lyric;
-    if(i === sung) span.className = 'sung';
-    line.append(span, note.after || '');
-  });
+  const fixed=R && chart[R.lo].line===chart[R.hi].line;
+  const index=fixed?chart[R.lo].line:lineStarts.filter(at=>at<=t).length-1;
+  const pos=index<0?0:syllables[index].filter(at=>at<=t).length;
+  const state=index+'/'+pos;
+  if(state===lyricState)return;
+  lyricState=state;
+  const line=$('lyricLine');
+  if(index<0){line.textContent='准备 · 看图就可以开始';return}
+  const full=lineText(index);
+  const active=document.createElement('span');
+  active.className='sung';
+  active.textContent=full.slice(Math.max(0,pos-1),pos);
+  // Reserve unplayed title characters so the current syllable never slides.
+  const visible=index===3?Math.max(pos,full.length-titleBeats.red.length-titleBeats.heels.length):full.length;
+  const rest=document.createElement('span');
+  rest.style.visibility='hidden';
+  rest.textContent=full.slice(visible);
+  line.replaceChildren(full.slice(0,Math.max(0,pos-1)),active,full.slice(pos,visible),rest);
 }
 function updatePicture(t){
   let cur = R.lo;
   while(cur < R.hi && t >= chart[cur+1].showAt) cur++;
   showSign(chart[cur].key);
   const nx = cur < R.hi ? chart[cur+1] : null;
-  showNext(nx && nx.key, nx && nx.at - t < 1.6 ? '准备' : '下一个');
+  showNext(nx && (nx.key!=='red'||nx.at-t<.85) && nx.key, nx && nx.at - t < 1.6 ? '准备' : '下一个');
   if(R.kind === 'show') setProg((t-R.tStart)/(R.tEnd-R.tStart)*100);
 }
 let playAttempt = 0;
@@ -741,14 +745,14 @@ function audioFail(){
 function beginRun(){
   resetTracking();
   sub = R.kind === 'show' ? 'run' : 'play'; subT = 0;
-  lyricState = ''; cueIndex = -1;
+  lyricState = '';
   music.currentTime = R.tStart; music.playbackRate = R.rate;
   startClock();
   clearJudge();
 }
 function startShow(){
   stopAll();
-  st = newStats(); results = []; cueIndex = -1; lyricState = '';
+  st = newStats(); results = []; lyricState = '';
   setState('PLAYING'); screen('sGame'); prepGameUI('show');
   const line=selectedLine(), notes=line===null ? null : lineNotes(line);
   R = makeRun('show',notes?.[0]??0,notes?.at(-1)??chart.length-1,Number($('tempo').value));
@@ -783,8 +787,7 @@ function updatePlaying(now){
 function processHit(hit,frameTime,t){
   const beat=trackBeat(tracker,hit,frameTime,t,R,chart,results,openTime,closeTime);
   if(!beat) return;
-  // Close skipped earlier beats before awarding the next combo.
-  for(const i of R.scored) if(i<beat.index && !results[i]) mark(i,-1,'cam');
+  // Each previous sign keeps its own deadline, even after another hit.
   award(beat.index,beat.center,'cam');
 }
 function endRun(){
@@ -795,21 +798,21 @@ function endRun(){
 }
 function runTick(now){
   if(!R || R.over) return;
-  const t = music.currentTime;
+  const raw = music.currentTime;
+  const t=songTime(raw,R.rate,settings.leadMs);
   // A capture already in flight can still land on this beat.
-  const checked=cam.flight?.context==='beat'?Math.min(t,cam.flight.mediaTime):t;
+  const checked=cam.flight?.context==='beat'?Math.min(t,songTime(cam.flight.mediaTime,R.rate,settings.leadMs)):t;
   for(const i of R.scored){
-    const expires=mode==='cam'?deadline(chart[i].at,closeTime(i),R.rate):closeTime(i);
+    const expires=mode==='cam'?deadline(chart[i].at,closeTime(i),R.rate,chart[i]):closeTime(i);
     if(!results[i] && checked>expires) mark(i,-1,mode);
   }
-  cueIndex = R.scored.find(i=>!results[i] && t>=openTime(i) && t<closeTime(i))??-1;
   updatePicture(t);
   drawLane(t); renderLyric(t);
-  if(music.ended || t>=R.tEnd-.015){
+  if(music.ended || raw>=R.tEnd-.015){
     // The last gesture can finish after the next lyric begins. Silence that
     // lyric while the capture timestamps continue through the DTW allowance.
     if(mode==='cam' && !music.ended && R.tEnd<clipSeconds && !R.draining &&
-        R.scored.some(i=>!results[i] && t<deadline(chart[i].at,closeTime(i),R.rate))){
+        R.scored.some(i=>!results[i] && t<deadline(chart[i].at,closeTime(i),R.rate,chart[i]))){
       R.tail=true; music.muted=true;
       return;
     }
@@ -825,7 +828,7 @@ function runTick(now){
 // no match, no hit.
 function award(i, onset, via){
   const delta = Math.abs(chart[i].at - onset);
-  const tier = delta <= .24 ? 0 : delta <= .45 ? 1 : delta <= .8 ? 2 : 3;
+  const tier = delta <= .40 ? 0 : delta <= .78 ? 1 : delta <= 1.25 ? 2 : 3;
   mark(i, tier, via);
 }
 const isMilestone = n => [3,5,10,15].includes(n) || (n > 15 && n % 5 === 0);
@@ -910,12 +913,15 @@ function finishShow(){
   $('resNote').textContent = watching ? (mode==='watch'?'本次跟练未开启摄像头，不计分。':'这一句只跟练，不计分。可以回看下面的动作图解。')
     : '共 '+all+' 拍，计分 '+total+' 拍。'+(unscored?unscored+' 拍只跟练，不影响命中率。':'评级反映动作匹配和节奏。');
   const list = $('reviewList'); list.replaceChildren();
-  $('reviewSum').textContent = watching ? '回顾本关手语' : '实际识别记录 · '+R.events.length+' 次　漏拍动作 · '+lastMissed.length+' 个';
+  $('reviewSum').textContent = watching ? '回顾本关手语' : '识别 '+R.events.length+' 次 · 命中 '+st.hits+' 拍 · 待练 '+lastMissed.length+' 个词';
   if(!watching){
     if(!R.events.length) list.textContent='未识别到动作';
     for(const ev of R.events){
       const row=document.createElement('p');
-      row.textContent=(ev.t-R.tStart).toFixed(2)+' 秒　'+VOCAB[ev.word].name+' · '+(ev.index==null?'未计分':'第 '+(ev.index-R.lo+1)+' 拍');
+      const targets=R.scored.filter(i=>chart[i].key===ev.word);
+      const reason=!targets.length?'本段没有这个动作':
+        targets.some(i=>results[i]?.tier>=0&&Math.abs(chart[i].at-ev.t)<2.4*R.rate)?'该拍已经得分':'与目标拍错开';
+      row.textContent=(ev.t-R.tStart).toFixed(2)+' 秒　'+VOCAB[ev.word].name+' · '+(ev.index==null?reason:'第 '+(ev.index-R.lo+1)+' 拍');
       list.append(row);
     }
   }
@@ -1028,6 +1034,8 @@ $('setClose').onclick = closeSettings;
 $('btnAbout').onclick = openAbout;
 $('aboutClose').onclick = closeAbout;
 $('btnCamToggle').onclick = () => { closeModals(); beginFlow('show', fullPlan()); };
+$('setSync').oninput = e=>{settings.leadMs=Number(e.target.value);applySettings()};
+$('resetSync').onclick = ()=>{settings.leadMs=80;applySettings()};
 $('setMusic').oninput = e => { settings.musicVol = Number(e.target.value); applySettings(); };
 $('setSfx').oninput = e => { settings.sfxVol = Number(e.target.value); applySettings(); };
 $('setSfx').onchange = () => sfx.hit(2);

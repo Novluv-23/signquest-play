@@ -1,0 +1,82 @@
+/* Glass preset — a scalable, locally drawn wordmark and responsive light sculpture. */
+h1.sq-lens {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  padding:0;
+  margin:0;
+  isolation:isolate;
+  user-select:none;
+  line-height:1;
+  color:#0b0b0c;
+  -webkit-tap-highlight-color:transparent;
+}
+.sq-lens > .sq-lens-copy {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+.sq-lens > svg.sq-lens-art {
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  max-width:none;
+}
+.sq-lens-reveal,
+.sq-lens-star,
+.sq-lens-glyph {
+  transform-box:fill-box;
+  transform-origin:center;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .sq-lens:not(.sq-lens-still) .sq-lens-reveal {
+    animation:sq-glass-reveal 1.18s cubic-bezier(.21,.77,.21,1) both;
+  }
+  .sq-lens:not(.sq-lens-still) .sq-lens-glyph {
+    animation:sq-print .73s cubic-bezier(.2,.8,.22,1) both;
+    animation-delay:calc(.045s + var(--seq)*.027s);
+  }
+  .sq-lens:not(.sq-lens-still) [data-wave] {
+    animation:sq-strike 1s cubic-bezier(.26,.15,.33,1) .49s backwards;
+  }
+  .sq-lens:not(.sq-lens-still) [data-dot],
+  .sq-lens:not(.sq-lens-still) [data-optics="cast"] {
+    animation:sq-flash .55s ease-out .32s backwards;
+  }
+  .sq-lens:not(.sq-lens-still) .sq-lens-star {
+    animation:sq-star-rise .65s cubic-bezier(.2,.74,.3,1) 1.03s backwards,
+              sq-star-tick 6.2s cubic-bezier(.75,.02,.32,1) 1.71s infinite;
+  }
+}
+@keyframes sq-glass-reveal {
+  0% { opacity:0; transform:rotate(-38deg) scale(.17,.4) }
+  64% { opacity:1; transform:rotate(4deg) scale(1.06,1.025) }
+  100% { opacity:1; transform:rotate(0) scale(1) }
+}
+@keyframes sq-print {
+  0% { opacity:0; transform:translateY(14%) scale(.76,.04) }
+  65% { opacity:1; transform:translateY(-1%) scale(1,1.024) }
+  100% { opacity:1; transform:translateY(0) scale(1) }
+}
+@keyframes sq-strike {
+  from { stroke-dasharray:2400; stroke-dashoffset:2400 }
+  to { stroke-dasharray:2400; stroke-dashoffset:0 }
+}
+@keyframes sq-flash { from { opacity:0 } }
+@keyframes sq-star-rise {
+  from { opacity:0; transform:rotate(-110deg) scale(.05) }
+  to { opacity:1; transform:rotate(0) scale(1) }
+}
+@keyframes sq-star-tick {
+  0%,74% { transform:rotate(0) scale(1) }
+  84% { transform:rotate(28deg) scale(.7) }
+  91% { transform:rotate(82deg) scale(1.14) }
+  100% { transform:rotate(90deg) scale(1) }
+}

@@ -1,5 +1,5 @@
-import {VOCAB,prepare} from "./dtw.mjs?v=06";
-import {BASE_SIGNS} from "./fallback.mjs?v=06";
+import {VOCAB,prepare} from "./dtw.mjs";
+import {BASE_SIGNS} from "./fallback.mjs";
 
 const ensure=ok=>{if(!ok)throw Error('识别数据校验未通过')};
 const MAX_BYTES=24*1024*1024;

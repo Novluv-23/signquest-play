@@ -1,0 +1,137 @@
+/* 06 · A pixelated horizon underneath a two-line lettering lockup. */
+.px-horizon {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: -1;
+  pointer-events: none;
+}
+.px-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  color: #050506;
+  overflow: visible;
+  --px-ink: #0054ff;
+}
+.px-frame .px-title {
+  display: block;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 0;
+  flex: none;
+  border: 0;
+  text-shadow: none;
+  overflow: visible;
+}
+.px-frame .px-type {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+.px-letter {
+  transform-box: fill-box;
+  transform-origin: 50% 94%;
+  transition: fill 210ms ease-out;
+  animation: px-ink-in .74s cubic-bezier(.15,.88,.24,1) both;
+  animation-delay: calc(var(--i) * 32ms);
+}
+.px-frame .px-tap {
+  position: absolute;
+  left: 89.4%;
+  top: 79%;
+  width: 8.6%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  background: none;
+  color: var(--px-ink);
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  line-height: 1;
+  display: block;
+  overflow: visible;
+  pointer-events: auto;
+  cursor: pointer;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: px-point-in .55s .52s cubic-bezier(.22,.89,.24,1.1) both;
+}
+.px-frame .px-tap::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+}
+.px-frame .px-tap:focus-visible {
+  outline: 2px dotted currentColor;
+  outline-offset: 4px;
+}
+.px-frame .px-tap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 28% 12%;
+  transform: rotate(-23deg) translateY(var(--bounce, 0%));
+  pointer-events: none;
+}
+.px-tap:hover svg, .px-tap:focus-visible svg { color: #0632e8; }
+.px-tap .px-fleck {
+  display: block;
+  position: absolute;
+  width: 19%;
+  aspect-ratio: 1;
+  top: -19%;
+  left: 60%;
+  background: #76ceff;
+  pointer-events: none;
+  animation: px-step 2.45s .7s steps(5,end) infinite both;
+}
+.px-tap .px-fleck:last-child { top: -44%; left: 86%; animation-delay: .93s; }
+.px-frame.px-still * { animation: none; transition: none; }
+.px-frame.px-still .px-tap:active { color: #141414; }
+@keyframes px-ink-in {
+  0%   { transform: translateY(24%) rotate(6deg); opacity: 0; }
+  76%  { transform: translateY(-2%) rotate(-1deg); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes px-point-in {
+  0%   { transform: translate(70%,48%); opacity: 0; }
+  74%  { transform: translate(-9%,-10%); opacity: 1; }
+  100% { transform: translate(0); opacity: 1; }
+}
+@keyframes px-step {
+  0%, 100% { opacity: 0; transform: translate(-90%,90%) scale(.6); }
+  18%,62% { opacity: .96; transform: translate(0,0) scale(1); }
+  78% { opacity: 0; transform: translate(58%,-58%) scale(.6); }
+}
+.px-frame .px-title .px-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

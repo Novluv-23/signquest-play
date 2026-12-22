@@ -1,4 +1,4 @@
-import {prepare} from "./dtw.mjs?v=06";
+import {prepare} from "./dtw.mjs";
 
 // Classification has no access to the current beat. Even out-of-song signs
 // from the enabled lab extension can win the match, but can't earn points.

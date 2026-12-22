@@ -1,0 +1,43 @@
+SignQuest 07 · 选曲与封面资料
+封面采用对应专辑或单曲的原图，来自 Apple Music / iTunes Search。版权归原权利人。在线试听直接使用音乐平台提供的预览链接。
+《红色高跟鞋》课堂选段及动作图沿用原项目。Happy Moments 中五首离线音频沿用项目模板 https://github.com/codewithsadee/music-player 。仅作本地课堂演示。
+
+红色高跟鞋 · 蔡健雅 / 若你碰到他
+https://music.apple.com/tw/album/%E7%B4%85%E8%89%B2%E9%AB%98%E8%B7%9F%E9%9E%8B/672641879?i=672641999&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/f3/f4/c9/f3f4c9cc-1af9-8595-0834-63c719b4cb92/asset.jpg/600x600bb.jpg
+
+晴天 · 周杰伦 / 叶惠美
+https://music.apple.com/tw/album/%E6%99%B4%E5%A4%A9/535824731?i=535824738&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/45/8a/e4/458ae484-dc8b-5683-ce04-8d2948346462/JAY.jpg/600x600bb.jpg
+
+日不落 · 蔡依林 / 特务J
+https://music.apple.com/tw/album/%E6%97%A5%E4%B8%8D%E8%90%BD/1725226195?i=1725226209&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/df/b9/9b/dfb99ba5-eca3-4355-d3a9-c306cf07df8d/825646143108.jpg/600x600bb.jpg
+
+I Love You · 王若琳 / Start from Here
+https://music.apple.com/tw/album/i-love-you/314255024?i=314255371&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e5/05/ba/e505baa7-77cd-0698-5a7c-3b056d39b6fb/mzi.mnehymcl.jpg/600x600bb.jpg
+
+BIRDS OF A FEATHER · Billie Eilish / HIT ME HARD AND SOFT
+https://music.apple.com/us/album/birds-of-a-feather/1739659134?i=1739659142&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/92/9f/69/929f69f1-9977-3a44-d674-11f70c852d1b/24UMGIM36186.rgb.jpg/600x600bb.jpg
+
+From The Start · Laufey / From The Start - Single
+https://music.apple.com/us/album/from-the-start/1682357010?i=1682357121&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/8b/8b/20/8b8b2083-c8a3-a1a6-1f9e-a4da5bf45d5d/197188679637.jpg/600x600bb.jpg
+
+Sofia · Alvaro Soler / Eterno Agosto
+https://music.apple.com/es/album/sofia/1534111690?i=1534111691&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/05/d7/e1/05d7e189-c4d5-331f-0327-da3add4bae06/16UMGIM14728.rgb.jpg/600x600bb.jpg
+
+Levitating · Dua Lipa / Future Nostalgia
+https://music.apple.com/us/album/levitating/1538003494?i=1538003843&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/6c/11/d6/6c11d681-aa3a-d59e-4c2e-f77e181026ab/190295092665.jpg/600x600bb.jpg
+
+Waka Waka · Shakira / Waka Waka (Esto es Africa) [feat. Freshlyground] - Single
+https://music.apple.com/es/album/waka-waka-esto-es-africa-feat-freshlyground/370711726?i=370711731&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/c4/6e/63/c46e6321-2a8a-dfaa-2c0f-21d4b62450b3/884977620108.jpg/600x600bb.jpg
+
+Happy Moments · No Spirit / Happy Moments
+https://music.apple.com/us/album/happy-moments/6770658015?i=6770658287&uo=4
+https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/db/2f/28/db2f2818-57dc-c205-05f5-bef4eb9fb2e1/5054286267034.jpg/600x600bb.jpg

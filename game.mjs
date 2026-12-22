@@ -1,9 +1,9 @@
-import {createLobby} from './lobby.mjs?v=06';
-import {words, syllables, songTime, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs?v=06";
-import {VOCAB, Tracker} from "./dtw.mjs?v=06";
-import {trackBeat, deadline, judgeable} from "./game-dtw.mjs?v=06";
-import {GameCamera} from "./game-camera.mjs?v=06";
-import {createSync} from "./model-sync.mjs?v=06";
+import {createLobby} from './lobby.mjs';
+import {words, syllables, songTime, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs";
+import {VOCAB, Tracker} from "./dtw.mjs";
+import {trackBeat, deadline, judgeable} from "./game-dtw.mjs";
+import {GameCamera} from "./game-camera.mjs";
+import {createSync} from "./model-sync.mjs";
 
 const $ = id => document.getElementById(id);
 const music = $('music'), video = $('video'), videoS = $('videoS');
@@ -22,6 +22,97 @@ const wordOrder = [...new Set(chart.map(n => n.key))];
 const lineNotes = line => chart.map((n,i)=>({n,i})).filter(o=>o.n.line===line).map(o=>o.i);
 const lineText = line => (line===1?'却又':'') + phrases[line].map(p => p[3] + (p[4]||'')).join('');
 
+// Build on the original markup so public, offline and camera builds share the same controls.
+function mountPlayViews(){
+  const glyph = (paths,box='0 0 24 24')=>'<svg viewBox="'+box+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
+  const back = glyph('<path d="M4 12h16M11 5l-7 7 7 7"/>');
+  const play = glyph('<path d="M6 4L20 12L6 20Z" fill="currentColor"/>');
+  const webcam = glyph('<rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/>');
+  const keyCap = glyph('<rect x="1" y="5" width="22" height="14" rx="3"/><path d="M6 12v2h12v-2"/>');
+  const eye = glyph('<path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>');
+  const spark = '<svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 0Q17 15 32 16Q17 17 16 32Q15 17 0 16Q15 15 16 0Z"/></svg>';
+  const setup=$('sSetup'),panel=setup.querySelector('.setupCard');
+  setup.prepend($('btnSetupBack'));
+  $('btnSetupBack').innerHTML=back+'返回选关';
+  panel.querySelector('h2').id='setupHeading';
+  const side=document.createElement('div');
+  side.className='sq-setupSide';
+  side.append(...panel.children);
+  panel.append(side);
+  side.insertAdjacentHTML('afterbegin','<div class="sq-kicker" id="setupTrack"></div>');
+  const visual=document.createElement('div');
+  visual.className='sq-cameraFrame';
+  visual.innerHTML='<div class="sq-focus"><i></i><i></i><i></i><i></i></div>'+
+    '<div class="sq-standby" aria-hidden="true"><div class="sq-camLens">'+webcam+'</div><span>摄像头未开启</span></div>';
+  visual.append($('camPreview'),$('setupMsg'));
+  panel.append(visual,side);
+  $('btnAllow').innerHTML=webcam+'开启摄像头';
+  $('btnSetupGo').innerHTML=play+'开始挑战';
+  const alt=$('btnNoCam').closest('.row');
+  alt.classList.add('sq-alternates');
+  alt.insertAdjacentHTML('beforebegin','<div class="sq-divider">无需摄像头</div>');
+  alt.insertAdjacentHTML('afterbegin','<button type="button" class="btn ghost small" id="btnTap">'+keyCap+'空格节拍</button>');
+  $('btnNoCam').innerHTML=eye+'只跟练';
+  alt.insertAdjacentHTML('afterend','<small id="sqModeHint">空格节拍只评节奏，跟练模式不计分。</small>');
+  $('btnPause').innerHTML=glyph('<path d="M8 5v14M16 5v14" stroke-width="4"/>');
+  $('hud').querySelector('.hudBrand').insertAdjacentHTML('afterbegin',spark);
+  $('progWrap').before($('stageTag'));
+  $('progWrap').setAttribute('aria-label','本关进度');
+  $('progWrap').insertAdjacentHTML('afterend','<div id="runMode"></div>');
+  $('demo').querySelector('figure').insertAdjacentHTML('afterbegin','<div id="sqSignHead"><span id="sqSignLabel">动作图解</span><span id="sqBeatNo"></span></div>');
+  $('arena').insertAdjacentHTML('beforeend',
+    '<div id="sqTurntable" hidden><div id="sqDeckTop"><span class="sq-led"></span><span id="sqDeckLabel"></span></div>'+
+    '<div class="sq-discSpace"><button type="button" id="tapPad" aria-label="打拍，快捷键为空格" aria-keyshortcuts="Space">'+
+      '<span class="sq-vinyl" aria-hidden="true"><i></i><i></i>'+spark+'</span>'+
+      '<span class="sq-cue" aria-hidden="true"></span><span class="sq-discCenter">'+spark+'</span></button></div>'+
+    '<div id="sqTapTip"></div></div>');
+  $('count').insertAdjacentHTML('beforeend','<div id="countTip"></div>');
+  $('btnStartShow').insertAdjacentHTML('afterend','<button class="btn ghost" id="btnReadyTap">'+keyCap+'空格节拍</button>');
+  $('sReady').insertAdjacentHTML('beforeend','<button class="btn ghost small" id="btnReadyBack">返回选关</button>');
+  $('sResults').insertAdjacentHTML('afterbegin','<div class="sq-scoreSheet"><div class="sq-outcome"></div><div class="sq-reflection"></div></div>');
+  const report=$('sResults').querySelector('.sq-outcome');
+  const review=$('sResults').querySelector('.sq-reflection');
+  const actions=$('sResults').querySelector('.resBtns');
+  report.append($('recapScope'),$('resTitle'),$('resFull'),$('sResults').querySelector('.resMain'),$('sResults').querySelector('.statGrid'),$('sResults').querySelector('.resLine'));
+  review.insertAdjacentHTML('afterbegin','<div id="sqRecapHeading"></div>');
+  review.append($('recap'),$('review'),$('resNote'));
+  review.parentNode.append(actions);
+  $('resFull').textContent='FULL COMBO';
+  $('btnHome').innerHTML=back+'返回选关';
+  $('ovSettings').querySelector('.panel').classList.add('sq-controlPanel');
+  for(const [id,name] of [['setMusic','音乐音量'], ['setSfx','反馈音效']]){
+    const el=$(id);el.parentElement.firstChild.textContent = name;
+    el.insertAdjacentHTML('afterend','<output for="'+id+'" id="'+id+'Value"></output>');
+  }
+  for(const id of ['ovPause','ovSettings','ovAbout']){
+    const shade=$(id);
+    const close=id==='ovPause'?'继续游戏':'关闭';
+    shade.querySelector('h2').insertAdjacentHTML('afterend',
+      '<button type="button" class="sq-modalClose" title="'+close+'" aria-label="'+close+'">'+glyph('<path d="M6 6l12 12M18 6L6 18"/>')+'</button>');
+    const dismiss=()=>id==='ovPause'?resumeGame():id==='ovSettings'?closeSettings():closeAbout();
+    shade.querySelector('.sq-modalClose').onclick=dismiss;
+    shade.addEventListener('click',e=>{if(e.target===shade&&id!=='ovPause')dismiss()});
+  }
+  $('pResume').innerHTML=play+'继续挑战';
+  $('ovAbout').querySelector('.panel p').textContent='蔡健雅《红色高跟鞋》 · 约 29 秒选段，四句歌词，13 个手语词，16 拍。';
+  const source=$('ovAbout').querySelector('a[href*="modelscope.cn"]');
+  if(source)source.parentElement.firstChild.textContent='识别模板来自本项目录制的手语动作及 ';
+}
+mountPlayViews();
+
+function modeName(){
+  return mode==='tap' ? '空格节拍' : mode==='watch' ? '自由跟练' : '手语识别';
+}
+function setModeUI(){
+  $('app').dataset.playMode=mode;
+  $('runMode').textContent=modeName();
+  $('sqDeckLabel').textContent=modeName();
+  $('tapPad').disabled=mode!=='tap';
+  $('sqTapTip').innerHTML=mode==='tap'?'<kbd>空格</kbd> 或点唱片打拍':'看左侧图解，跟着节拍做动作';
+  $('countTip').textContent=mode==='tap'?'音符到达竖线时按空格':mode==='cam'?'跟着图解做手语':'看图跟练，不计分';
+  $('scoreLbl').textContent=mode==='tap'?'节拍得分':'动作得分';
+  $('laneHint').textContent=mode==='tap'?'SPACE':'BEAT';
+}
 /* ---------------- settings & storage ---------------- */
 const SKEY = 'signquest.v1';
 const store = {
@@ -30,7 +121,15 @@ const store = {
 };
 const settings = Object.assign({musicVol:.8, sfxVol:.7, leadMs:80, speed:'auto',
   reduce: matchMedia('(prefers-reduced-motion: reduce)').matches}, store.get().settings || {});
+for(const field of ['musicVol','sfxVol']){
+  const v=Number(settings[field]);
+  settings[field]=Number.isFinite(v)?Math.min(1,Math.max(0,v)):.7;
+}
+settings.leadMs=Math.min(400,Math.max(-400,Number(settings.leadMs)||0));
+if(!['auto','.6','.75','1'].includes(settings.speed))settings.speed='auto';
 function applySettings(){
+  $('setMusicValue').textContent=Math.round(100*settings.musicVol)+'%';
+  $('setSfxValue').textContent=Math.round(100*settings.sfxVol)+'%';
   music.volume = settings.musicVol;
   const lead=settings.leadMs;
   $('setSync').value=lead;
@@ -106,7 +205,7 @@ function frame(now){
     }
   } catch(e){ console.error(e); }
   fxStep(dt);
-  if(!raf && (S !== 'INTRO' || particles.length)) raf = requestAnimationFrame(frame);
+  if(!raf && !document.hidden && (particles.length || !['INTRO','PAUSED','READY'].includes(S) && (S!=='RESULTS'||resT<1.15) && (S!=='CAMERA_SETUP'||cam.ready))) raf = requestAnimationFrame(frame);
 }
 function update(now, dt){
   switch(S){
@@ -137,6 +236,7 @@ function burst(x, y, color, n=18, ring=true){
   ensureLoop();
 }
 function fxStep(dt){
+  if(!particles.length)return;
   fctx.clearRect(0,0,innerWidth,innerHeight);
   for(let i=particles.length-1;i>=0;i--){
     const p = particles[i]; p.life -= dt;
@@ -155,7 +255,7 @@ function fxStep(dt){
   fctx.globalAlpha = 1;
 }
 function centerOf(el){ const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; }
-const TCOL = ['#ff8c55','#ffbf78','#8adac2','#b5c8dc'];
+const TCOL = ['#0755ef','#007865','#ce4d15','#485275'];
 
 /* ---------------- feedback widgets ---------------- */
 function restartAnim(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
@@ -163,8 +263,9 @@ function judge(text, tier, opts={}){
   const j = $('judge');
   j.textContent = text;
   j.className = tier >= 0 ? 't'+tier : 'soft';
-  if(text.length > 11) j.classList.add('wide');
+  if(text.length > 5) j.classList.add('wide');
   restartAnim(j, 'show');
+  $('gain').classList.remove('show');
   if(opts.gain){ $('gain').textContent = opts.gain; restartAnim($('gain'), 'show'); }
   say(text);
 }
@@ -186,7 +287,7 @@ function hideBanner(){ $('banner').classList.remove('on'); }
 /* ---------------- sign picture / demo pane ---------------- */
 let displayed = '';
 function showSign(key){
-  $('observe').hidden=mode==='watch'||models.ready(key);
+  $('observe').hidden=mode!=='cam'||models.ready(key);
   if(displayed === key)return;
   if(!settings.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     $('sign').animate([{transform:'scale(.97)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'});
@@ -209,12 +310,17 @@ function showNext(key, label){
   const box = $('nextBox');
   if(!key){ box.style.visibility = 'hidden'; return; }
   box.style.visibility = 'visible';
-  if($('nextWord').textContent!==words[key][0]) $('nextImg').src = words[key][2]; $('nextImg').alt = words[key][0] + '的动作图解';
-  $('nextWord').textContent = words[key][0];
-  const l = $('nextLabel'); l.textContent = label || '下一个'; l.classList.toggle('go', label === '准备');
+  if($('nextWord').textContent!==words[key][0]){
+    $('nextImg').src=words[key][2]; $('nextImg').alt=words[key][0]+'的动作图解';
+    $('nextWord').textContent=words[key][0];
+  }
+  const l=$('nextLabel'), nextLabel=label||'下一个';
+  if(l.textContent!==nextLabel)l.textContent=nextLabel;
+  l.classList.toggle('go',label==='准备');
 }
 
 /* ---------------- local tracking and independent sign recognition ---------------- */
+let requestNumber=0;
 let tracker=new Tracker(), seenAt=-99, prevFrame=0;
 const cam=new GameCamera(receiveFrame, cameraLost);
 const models=createSync({keys:wordOrder,offline:!!document.getElementById('packed'),
@@ -229,39 +335,34 @@ function resetTracking(){
   clearPositionHint();
 }
 function stopCamera(){
+  requestNumber++;
   cam.stop();
   for(const v of [video,videoS]) v.srcObject=null;
   $('camPreview').hidden=true;
   $('camPreview').classList.remove('ok');
   resetTracking();
 }
-async function connect(status){
-  try {
-    const stream=await cam.open(status);
-    if(!stream) return;
-    const players=[video,videoS];
-    for(const v of players) v.srcObject=stream;
-    await Promise.allSettled(players.map(v=>v.play()));
-    if(cam.stream!==stream) return;
-    return true;
-  }catch(e){status(e.message);return false;}
-}
 async function openCamera(){
+  const request=++requestNumber,active=()=>request===requestNumber&&S==='CAMERA_SETUP';
+  const status=msg=>{if(active())$('setupMsg').textContent=msg};
   $('btnAllow').disabled=true;
-  const connected=await connect(msg=>{$('setupMsg').textContent=msg;});
-  $('btnAllow').disabled=false;
-  if(!connected) return;
-  mode='cam';
-  $('camPreview').hidden=false;
-  $('camPreview').classList.add('ok');
-  $('setupMsg').textContent='请将双肩和手放入画面。';
-  $('btnAllow').hidden=true;
-  $('btnSetupGo').hidden=false;
-  $('btnSetupGo').focus();
+  try{
+    const stream=await cam.open(status);
+    if(!stream||!active())return;
+    mode='cam';
+    $('camPreview').hidden=false;
+    status('摄像头已连接，正在检查画面…');
+    if(!await cam.attach(videoS,video)||!active())return;
+    ensureLoop();
+  }catch(e){
+    if(active())cameraLost(e.message);
+  }
 }
 function cameraLost(message){
   stopCamera();
   if(S==='CAMERA_SETUP'){
+    $('btnAllow').disabled=false;
+    $('btnAllow').lastChild.textContent='重新连接';
     $('setupMsg').textContent=message;
     $('btnAllow').hidden=false;
     $('btnSetupGo').hidden=true;
@@ -284,7 +385,14 @@ function receiveFrame(frame,data,flight){
   const {t,h}=frame;
   const tracking=!data.anchor?'请让双肩入镜':!h.length?'请把手移入画面':'检测到'+h.length+'只手';
   if(context==='setup'){
-    $('setupMsg').textContent=tracking+(data.anchor&&h.length?' ✓ 可以继续':'');
+    if($('btnSetupGo').hidden){
+      $('camPreview').classList.add('ok');
+      $('btnAllow').hidden=true;
+      $('btnSetupGo').hidden=false;
+      $('btnSetupGo').focus({preventScroll:true});
+    }
+    const msg=(cam.compat?'兼容模式 · ':'')+tracking+(data.anchor&&h.length?'，可以继续':'');
+    if($('setupMsg').textContent!==msg)$('setupMsg').textContent=msg;
     return;
   }
   tracker.push(frame);
@@ -314,7 +422,7 @@ function receiveFrame(frame,data,flight){
 function positionHint(hands,anchor){
   let msg = '';
   if(!anchor) msg='身体稍向后，让双肩进入画面';
-  else if(!hands.length){ if(clockT - seenAt > 1.2) msg = '请把手移入画面 ✋'; }
+  else if(!hands.length){ if(clockT - seenAt > 1.2) msg = '请把手移入画面'; }
   else if(hands.some(h => h.some(p => p.x < .02 || p.x > .98 || p.y > .985 || p.y < .01))) msg = '手靠近画面边缘，往后退一点';
   const el = $('camHint'); el.textContent = msg; el.classList.toggle('on', !!msg);
 }
@@ -324,11 +432,18 @@ function clearPositionHint(){ $('camHint').classList.remove('on'); }
 let tryActive = 0, sIdx = 0, idxs = [], pracOutcome = null;
 // Tutorial grading uses a real measurement: seconds with hands in view before the matcher passed.
 const tierByTime = sec => sec <= 3 ? 0 : sec <= 7 ? 1 : sec <= 14 ? 2 : 3;
-const setProg = pct => { $('prog').style.width = Math.max(0,Math.min(100,pct)) + '%'; $('progWrap').setAttribute('aria-valuenow', Math.round(pct)); };
+const setProg = pct => {
+  const normalized=Math.max(0,Math.min(100,pct));
+  $('prog').style.width=normalized.toFixed(2)+'%';
+  const value=String(Math.round(normalized));
+  if($('progWrap').getAttribute('aria-valuenow')!==value)$('progWrap').setAttribute('aria-valuenow',value);
+};
 function prepGameUI(kind){
   $('stageTag').textContent = kind==='word' ? '逐词练习' : kind==='sent' ? '分句跟练' : scopeTitle();
   $('scoreBox').hidden = kind !== 'show' || mode==='watch';
-  $('scoreLbl').textContent = '动作得分';
+  setModeUI();
+  $('sqBeatNo').textContent='';
+  $('sqSignLabel').textContent=kind==='show'?'当前动作':'动作图解';
   dockMode(kind === 'show' ? 'play' : 'tut');
   clearJudge(); setCombo(0); clearPositionHint(); showNext(null);
   $('chips').hidden = kind !== 'sent';
@@ -341,8 +456,11 @@ function dockMode(m){
   if(m === 'play') measureLane();
 }
 function layout(solo){
-  $('arena').classList.toggle('solo', solo || mode==='watch');
-  $('cam').hidden = mode === 'watch';
+  const single = solo || (mode==='watch' && $('playDock').hidden);
+  $('arena').classList.toggle('solo',single);
+  $('cam').hidden = single || mode!=='cam';
+  $('sqTurntable').hidden=single || mode==='cam';
+  if(!single&&mode==='tap')$('tapPad').focus({preventScroll:true});
 }
 function setBtns({replay, primary, skip}){
   $('btnReplay').hidden = !replay; if(replay) $('btnReplay').textContent = replay;
@@ -392,14 +510,14 @@ function fullPlan(){
 }
 function stopAll(){
   stopClock(); clearLater(); hideBanner(); $('count').classList.remove('on');
-  R = null; resetTracking(); particles.length = 0;
+  R = null; resetTracking(); particles.length = 0; fctx.clearRect(0,0,innerWidth,innerHeight);
 }
 function beginFlow(target, p){
   models.check();
   models.lock();
   if(p) plan = p;
   ac(); unlockAudio();
-  if(cam.ready || mode === 'watch'){ launch(target); } else goSetup(target);
+  if(cam.ready || mode !== 'cam'){ launch(target); } else goSetup(target);
 }
 function launch(target){
   stopAll(); closeModals();
@@ -414,28 +532,26 @@ function unlockAudio(){
     if(p) p.then(()=>{ if(!R){ music.pause(); music.currentTime = 0; } music.muted = false; }).catch(()=>{ music.muted = false; });
   } catch { music.muted = false; }
 }
-async function goSetup(target){
-  $('btnNoCam').textContent = target==='show'?'不开摄像头跟练':'只看教学';
-  stopAll(); afterSetup = target;
+function goSetup(target){
+  stopAll(); afterSetup=target;
   refreshIntro();
-  setState('CAMERA_SETUP'); screen('sSetup');
-  $('btnAllow').hidden=false; $('btnAllow').disabled=true;
+  $('setupTrack').textContent='红色高跟鞋　/　'+scopeTitle()+(target==='show'?'　/　'+Number($('tempo').value)+'×':'');
+  $('setupHeading').textContent=target==='show'?'准备挑战':'分步教学';
+  $('btnSetupGo').lastChild.textContent=target==='show'?'开始挑战':'开始教学';
+  $('btnTap').hidden=target!=='show';
+  $('sqModeHint').textContent=target==='show'?'空格节拍只评节奏，跟练模式不计分。':'跟着图解学习，动作由自己确认。';
+  $('btnNoCam').lastChild.textContent=target==='show'?'只跟练':'看图跟练';
+  setState('CAMERA_SETUP');screen('sSetup');
+  $('btnAllow').hidden=false; $('btnAllow').disabled=false;
+  $('btnAllow').lastChild.textContent='开启摄像头';
   $('btnSetupGo').hidden=true;
-  $('setupMsg').textContent='正在加载本地手部和肩部模型…';
-  try {
-    if(!await cam.warm() || S!=='CAMERA_SETUP') return;
-    $('setupMsg').textContent='准备就绪，可以开启摄像头了';
-  } catch(e) {
-    stopCamera();
-    $('setupMsg').textContent=e.message;
-  }
-  $('btnAllow').disabled=false;
-  $('btnAllow').focus();
+  $('setupMsg').textContent='';
+  $('btnAllow').focus({preventScroll:true});
 }
 function goHome(){
   stopAll(); stopCamera(); closeModals();
   $('ovPause').hidden = true;
-  mode = 'cam'; wi = sIdx = 0;
+  mode = 'cam'; wi = sIdx = 0; delete $('app').dataset.playMode;
   models.unlock();setState('INTRO'); screen('sIntro'); refreshIntro();
   lobby.home();
 }
@@ -445,7 +561,7 @@ function refreshIntro(){
   const msg='可识别 '+count+' / '+keys.length+' 个词'+(count===keys.length?' · 全部计分':count?' · 其余跟练':' · 本关仅跟练');
   $('coverCount').textContent=msg;
   const counted=[...new Set(keys.filter(models.ready))].map(k=>words[k][0]);
-  $('coverage').textContent=counted.length?'计分动作　'+counted.join('、')+(count<keys.length?'　·　其余只跟练':''):'这段只跟练，不计分';
+  $('coverage').textContent=counted.length?'本关可识别 '+counted.length+' 个手语词'+(count<keys.length?'，其余动作只跟练':''):'本关仅跟练，不计动作分';
 }
 function guideTry(){
   const text=sub==='try'?'对着摄像头做一遍，不限时':'慢慢跟做，不限时 · '+lineText(plan.sents[sIdx]);
@@ -470,9 +586,10 @@ function startWord(i){
   wi = i; reached = Math.max(reached, i);
   const key = plan.words[i];
   sub = 'watch'; subT = 0; tryActive = 0; resetTracking();
+  $('sqBeatNo').textContent=(i+1)+' / '+plan.words.length;
   showSign(key); layout(true); clearJudge(); clearPositionHint(); setCombo(0);
   tutMsg('看图', mode === 'watch' ? '先看动作，再点下一步' : '看清动作后，试着跟做');
-  setBtns({primary: mode === 'cam' ? '试一试 ▶' : '下一步 ▶'});
+  setBtns({primary: mode === 'cam' ? '试一试' : '下一步'});
   $('btnPrimary').focus({preventScroll:true});
   $('autoBar').hidden = true;
   renderDots(); setProg(i / plan.words.length * 100);
@@ -481,7 +598,7 @@ function startTry(){
   sub = 'try'; subT = 0; tryActive = 0; resetTracking(); seenAt = clockT;
   layout(false); showNext(null);
   guideTry();
-  setBtns({replay:'↺ 再看一次', skip:models.ready(displayed)?'跳过':'下一步'});
+  setBtns({replay:'再看一次', skip:models.ready(displayed)?'跳过':'下一步'});
 }
 function celebrate(tier, gain){
   judge('动作匹配', tier, {gain});
@@ -505,7 +622,7 @@ function nextWord(){
 function wordsDone(){
   sub = 'done'; subT = 0; setBtns({}); clearJudge();
   banner(scopeTitle(), '逐词练习完成', '', 2300);
-  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#ff935c', 40);
+  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#1465ff', 40);
 }
 function updateWord(now, dt){
   if(sub === 'intro'){ if(subT > 1.8){ hideBanner(); startWord(0); } return; }
@@ -521,7 +638,7 @@ function updateWord(now, dt){
 function startSentenceStage(){
   setState('SENTENCE_PRACTICE'); prepGameUI('sent');
   sub = 'intro'; subT = 0; sIdx = 0; reached = 0;
-  layout(true); setBtns({});
+  $('autoBar').hidden=true; layout(true); setBtns({});
   banner(scopeTitle(), '分句跟练', mode === 'watch' ? '看图示，跟着音乐做手语' : '跟着图解，把动作连起来', 1900);
   tutMsg('', '');
 }
@@ -533,6 +650,7 @@ function startSentence(k){
   setState('SENTENCE_PRACTICE'); dockMode('tut'); layout(true); clearJudge(); setCombo(0); clearPositionHint();
   $('stageTag').textContent = '第 '+(line+1)+' 句 · 跟练';
   $('autoBar').hidden = true;
+  $('sqBeatNo').textContent=(k+1)+' / '+plan.sents.length+' 句';
   showSign(chart[idxs[0]].key); renderChips(0);
   tutMsg('看示范', lineText(line));
   setBtns({});
@@ -541,7 +659,7 @@ function startSentence(k){
 function startFollow(){
   sub = 'follow'; subT = 0; step = 0; tryActive = 0; seenAt = clockT;
   layout(false); showFollowStep();
-  setBtns({replay:'↺ 再看一遍', skip:models.ready(displayed)?'跳过这个动作':'下一步'});
+  setBtns({replay:'再看一遍', skip:models.ready(displayed)?'跳过这个动作':'下一步'});
 }
 function showFollowStep(){
   const key = chart[idxs[step]].key;
@@ -593,7 +711,7 @@ function finishPrac(){
   if(tier >= 0){ sfx.hit(tier); const [x,y] = centerOf($('judgeBox')); burst(x, y, TCOL[tier], 26); } else sfx.soft();
   tutMsg(msg, total?hits+' / '+total+' 个计分动作':'本句仅跟练');
   const last = sIdx + 1 >= plan.sents.length;
-  setBtns({replay:'↺ 再练一次', primary: last ? '完成 ▶' : '下一句 ▶'});
+  setBtns({replay:'再练一次', primary: last ? '完成' : '下一句'});
   $('autoBar').hidden = false; $('autoBar').firstElementChild.style.width = '0';
   setProg((sIdx+1) / plan.sents.length * 100);
   R = null;
@@ -610,7 +728,7 @@ function updateSentence(now, dt){
     } else {
       sub = 'watchDone'; renderChips(idxs.length);
       showSign(chart[idxs[0]].key);
-      setBtns({replay:'↺ 再看一遍', primary: mode === 'cam' ? '跟着做 ▶' : '跟音乐做手语 ▶'});
+      setBtns({replay:'再看一遍', primary: mode === 'cam' ? '跟着做' : '跟音乐做手语'});
       $('btnPrimary').focus({preventScroll:true});
     }
     return;
@@ -631,10 +749,12 @@ function tutorialComplete(){
   stopClock(); R = null;
   setState('TUTORIAL_COMPLETE'); sub = ''; subT = 0; setBtns({});
   banner(scopeTitle(), '跟练完成', '', 2300);
-  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#ff935c', 40);
+  sfx.fanfare(); burst(innerWidth/2, innerHeight/2, '#1465ff', 40);
 }
 function goReady(){
   hideBanner(); setState('READY'); screen('sReady');
+  $('btnReadyTap').hidden=mode!=='watch';
+  $('btnStartShow').textContent=mode==='watch'?'开始自由跟练':'开始挑战';
   $('btnStartShow').focus();
 }
 
@@ -645,7 +765,7 @@ function closeTime(i){
 }
 function makeRun(kind,lo,hi,rate){
   const pool=models.pool;
-  const scored=mode==='watch'?[]:judgeable(chart,lo,hi,pool,false);
+  const scored=mode==='watch'?[]:judgeable(chart,lo,hi,pool,mode==='tap');
   // Keep global beat indexes and audio timestamps. The count-in previews the
   // first sign, and every line starts before its first scoring window opens.
   const tStart=Math.max(0,Math.min(chart[lo].showAt,openTime(lo)));
@@ -684,20 +804,28 @@ function measureLane(){
 function drawLane(t){
   chart.forEach((note,i) => {
     const el = noteEls[i];
-    if(!R || i < R.lo || i > R.hi){ el.hidden = true; return; }
+    if(!R || i < R.lo || i > R.hi)return;
     const px = laneW * hitX + (note.at - t) * pxPerSec;
-    el.hidden = px < -60 || px > laneW + 60;
-    if(!el.hidden) el.style.transform = 'translate(' + px.toFixed(1) + 'px,' + (rowOf[i] * laneRow) + 'px)';
-    if(titleBeats[note.key]) el.textContent = t < note.at ? '♪' : words[note.key][0];
+    const offscreen=px < -60 || px > laneW+60;
+    if(el.hidden!==offscreen)el.hidden=offscreen;
+    if(offscreen)return;
+    el.style.transform = 'translate3d(' + px.toFixed(1) + 'px,' + (rowOf[i] * laneRow) + 'px,0)';
+    if(titleBeats[note.key]){
+      const label=t<note.at?'♪':words[note.key][0];
+      if(el.textContent!==label)el.textContent=label;
+    }
     const r = results[i];
     el.classList.toggle('done', !!(r && r.tier >= 0));
     el.classList.toggle('miss', !!(r && r.tier < 0));
   });
   // The visual pulse only marks an onset. The longer grace interval is for scoring.
-  $('hitzone').classList.toggle('live',chart.some((n,i)=>i>=R.lo&&i<=R.hi&&Math.abs(n.at-t)<.14*R.rate));
+  const live=chart.some((n,i)=>i>=R.lo&&i<=R.hi&&Math.abs(n.at-t)<.10*R.rate);
+  $('hitzone').classList.toggle('live',live);
+  animateDeck(t,live);
   if(R && R.kind === 'show'){
     const elapsed=Math.min(t,R.tEnd)-R.tStart;
-    $('timeLbl').textContent = R.rate+'×　'+clock(elapsed)+' / '+clock(Math.round(R.tEnd-R.tStart));
+    const stamp=R.rate+'×　'+clock(elapsed)+' / '+clock(Math.round(R.tEnd-R.tStart));
+    if($('timeLbl').textContent!==stamp)$('timeLbl').textContent=stamp;
   }
 }
 const clock = t => '0:' + String(Math.max(0, Math.floor(t))).padStart(2, '0');
@@ -725,6 +853,11 @@ function renderLyric(t){
 function updatePicture(t){
   let cur = R.lo;
   while(cur < R.hi && t >= chart[cur+1].showAt) cur++;
+  if(R.current!==cur){
+    R.current=cur;
+    $('sqBeatNo').textContent=(cur-R.lo+1)+' / '+(R.hi-R.lo+1)+' 拍';
+    if(R.kind==='prac')renderChips(cur-R.lo);
+  }
   showSign(chart[cur].key);
   const nx = cur < R.hi ? chart[cur+1] : null;
   showNext(nx && (nx.key!=='red'||nx.at-t<.85) && nx.key, nx && nx.at - t < 1.6 ? '准备' : '下一个');
@@ -762,7 +895,7 @@ function startShow(){
   showScore(); updatePicture(R.tStart); drawLane(R.tStart); renderLyric(R.tStart);
   sub = 'count'; subT = 0; countShown = -1;
   $('count').classList.add('on');
-  $('timeLbl').textContent = '';
+  $('timeLbl').textContent = R.rate+'×';
 }
 let countShown = -1;
 function updatePlaying(now){
@@ -803,7 +936,7 @@ function runTick(now){
   // A capture already in flight can still land on this beat.
   const checked=cam.flight?.context==='beat'?Math.min(t,songTime(cam.flight.mediaTime,R.rate,settings.leadMs)):t;
   for(const i of R.scored){
-    const expires=mode==='cam'?deadline(chart[i].at,closeTime(i),R.rate,chart[i]):closeTime(i);
+    const expires=mode==='cam'?deadline(chart[i].at,closeTime(i),R.rate,chart[i]):chart[i].at+tapWindow*R.rate;
     if(!results[i] && checked>expires) mark(i,-1,mode);
   }
   updatePicture(t);
@@ -831,6 +964,49 @@ function award(i, onset, via){
   const tier = delta <= .40 ? 0 : delta <= .78 ? 1 : delta <= 1.25 ? 2 : 3;
   mark(i, tier, via);
 }
+
+// Relative timing is measured in wall-clock seconds even when the song is slowed.
+// A single physical press can score exactly one note. Nearby already-scored beats
+// keep their own centre so a double press cannot cash in the next beat early.
+const tapWindow=.31;
+function nearestBeat(t,run) {
+  let best=null;
+  for (const i of run.scored){
+    const offset=(t-chart[i].at)/run.rate;
+    if(Math.abs(offset)>tapWindow)continue;
+    if(!best || Math.abs(offset)<Math.abs(best.offset))best={i,offset};
+  }
+  return best;
+}
+function tap(){
+  if(S!=='PLAYING'||sub!=='run'||mode!=='tap'||!R||R.over||music.paused||document.hidden)return;
+  const t=songTime(music.currentTime,R.rate,settings.leadMs);
+  const beat=nearestBeat(t,R);
+  restartAnim($('tapPad'),'pressed');
+  if(!beat){
+    judge('听准节拍',-1); sfx.click(); return;
+  }
+  if(results[beat.i])return;
+  const error=Math.abs(beat.offset);
+  const tier=error<=.075?0:error<=.145?1:error<=.23?2:3;
+  R.events.push({index:beat.i,word:chart[beat.i].key,t,offset:Math.round(beat.offset*1000)});
+  mark(beat.i,tier,'tap');
+}
+function animateDeck(t,live){
+  const deck=$('sqTurntable');
+  if(deck.hidden)return;
+  deck.classList.toggle('live',live);
+  if(settings.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let until=Infinity;
+  for(let i=R.lo;i<=R.hi;i++){
+    if(chart[i].at>=t){until=(chart[i].at-t)/R.rate;break;}
+  }
+  const d=Math.min(1,until/.96);
+  deck.style.setProperty('--spin',(t*81).toFixed(1)+'deg');
+  deck.style.setProperty('--cue-scale',1+d*.31);
+  deck.style.setProperty('--cue-alpha',1-d);
+}
+
 const isMilestone = n => [3,5,10,15].includes(n) || (n > 15 && n % 5 === 0);
 function showScore(){ $('score').textContent = st.score; }
 function mark(i, tier, via){
@@ -846,10 +1022,10 @@ function mark(i, tier, via){
       $('comboNote').textContent = st.streak + ' COMBO!'; restartAnim($('comboNote'), 'show');
       sfx.combo();
       const [cx,cy] = centerOf($('comboBox'));
-      burst(cx, cy, '#ff935c', 34);
+      burst(cx, cy, '#1465ff', 34);
     }
     st.score += gain;
-    judge(['正中节拍','节奏很准','跟上了','动作正确'][tier], tier, {gain:'「'+words[chart[i].key][0]+'」 +'+gain});
+    judge(['正中节拍','节奏很准','跟上了',via==='tap'?'擦边命中':'动作正确'][tier], tier, {gain:'「'+words[chart[i].key][0]+'」 +'+gain});
     sfx.hit(tier); burst(x, y, TCOL[tier], tier === 0 ? 24 : 14);
     zone.classList.remove('hit0','hit1','hit2','hit3'); void zone.offsetWidth; zone.classList.add('hit' + tier);
     setCombo(st.streak);
@@ -861,12 +1037,14 @@ function mark(i, tier, via){
 }
 function renderRecap(watching){
   const cards=$('recapCards'),hint=$('recapHint');
-  $('recapScope').textContent=scopeTitle()+'　·　'+(R.hi-R.lo+1)+' 拍　·　'+R.rate+'×';
+  $('recapScope').textContent='红色高跟鞋　/　'+scopeTitle()+'　·　'+(R.hi-R.lo+1)+' 拍　·　'+R.rate+'×';
   $('sResults').scrollTop=0;
   $('sResults').classList.toggle('practiceOnly',watching);
   $('review').hidden=watching;
   cards.replaceChildren();
-  const items=watching?fullPlan().words:lastMissed;
+  const items=watching||!lastMissed.length?fullPlan().words:lastMissed;
+  $('sqRecapHeading').textContent=watching||!lastMissed.length?'回顾动作':mode==='tap'?'回顾漏拍':'再练这些词';
+  hint.textContent='';
   $('recap').hidden=!items.length;
   for(const key of items){
     const [label,text,src]=words[key],card=document.createElement('button');
@@ -898,7 +1076,8 @@ function finishShow(){
   $('resTitle').textContent=full?'挑战成功':watching?'跟练完成':st.hits===total?'计分动作全部命中':'本次挑战';
   $('btnNextLevel').hidden=selectedLine()===null;
   $('btnNextLevel').textContent=selectedLine()===3?'完整挑战':'下一关';
-  $('btnPracAgain').textContent=lastMissed.length?'重练漏拍动作':'分步教学';
+  $('btnPracAgain').textContent=lastMissed.length&&mode==='cam'?'重练漏拍动作':'分步教学';
+  $('cN').nextElementSibling.textContent=mode==='tap'?'擦边命中':'动作正确';
   setState('RESULTS'); screen('sResults');
   renderRecap(watching);
   $('resFull').hidden = !full;
@@ -907,14 +1086,22 @@ function finishShow(){
   $('resStars').innerHTML = [0,1,2].map(i => '<span class="' + (i < stars ? 'on' : '') + '">★</span>').join('');
   $('resStars').setAttribute('aria-label', stars + ' 星');
   $('cP').textContent = st.counts[0]; $('cA').textContent = st.counts[1]; $('cG').textContent = st.counts[2]; $('cN').textContent = st.counts[3];
-  $('resMetric').textContent = '动作命中';
+  $('resMetric').textContent = mode==='tap'?'节拍命中':'动作命中';
   $('resBest').textContent = st.best; $('resDone').textContent = total?st.hits + ' / ' + total:'未计分';
   resTarget = st.score; resT = 0; $('resScore').textContent = '0';
   $('resNote').textContent = watching ? (mode==='watch'?'本次跟练未开启摄像头，不计分。':'这一句只跟练，不计分。可以回看下面的动作图解。')
-    : '共 '+all+' 拍，计分 '+total+' 拍。'+(unscored?unscored+' 拍只跟练，不影响命中率。':'评级反映动作匹配和节奏。');
+    : mode==='tap'?'空格节拍单独计分，本次未识别手语。':'共 '+all+' 拍，计分 '+total+' 拍。'+(unscored?unscored+' 拍只跟练，不影响命中率。':'评级反映动作匹配和节奏。');
   const list = $('reviewList'); list.replaceChildren();
   $('reviewSum').textContent = watching ? '回顾本关手语' : '识别 '+R.events.length+' 次 · 命中 '+st.hits+' 拍 · 待练 '+lastMissed.length+' 个词';
-  if(!watching){
+  if(mode==='tap'){
+    $('reviewSum').textContent='节拍明细 · 命中 '+st.hits+' / '+total;
+    const offsets=new Map(R.events.map(e=>[e.index,e.offset]));
+    for(const i of R.scored){
+      const row=document.createElement('p'),d=offsets.get(i);
+      row.textContent='第 '+(i-R.lo+1)+' 拍　'+words[chart[i].key][0]+'　'+(d===undefined?'错过':!d?'正中节拍':(d<0?'提前 ':'晚了 ')+Math.abs(d)+' 毫秒');
+      list.append(row);
+    }
+  }else if(!watching){
     if(!R.events.length) list.textContent='未识别到动作';
     for(const ev of R.events){
       const row=document.createElement('p');
@@ -934,20 +1121,20 @@ function finishShow(){
   });
   $('review').open = false;
   if(watching) lobby.record({scope:$('scope').value,mode:'watch',rate:R.rate,hits:0,total:0,all});
-  if(!watching) lobby.record({scope:$('scope').value,mode:'cam',rate:R.rate,score:st.score,hits:st.hits,total,all,best:st.best,rank});
-  R = null; models.unlock();sfx.fanfare();
+  if(!watching) lobby.record({scope:$('scope').value,mode,rate:R.rate,score:st.score,hits:st.hits,total,all,best:st.best,rank});
+  R = null; stopCamera(); models.unlock();sfx.fanfare();
   say($('resTitle').textContent+'。'+$('resNote').textContent);
   if(!settings.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     [...$('recapCards').children].forEach((card,i)=>card.animate(
       [{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],
       {duration:230,delay:Math.min(i,4)*46,fill:'backwards',easing:'ease-out'}));
   }
-  $('btnAgain').focus();
+  $('sResults').focus({preventScroll:true});
 }
 let lastMissed = [], resTarget = 0, resT = 0;
 function updateResultsAnim(dt){
   resT += dt;
-  const k = Math.max(0, Math.min(1, (resT - 1.2) / 1.2));
+  const k = settings.reduce?1:Math.max(0, Math.min(1, (resT-.12)/.82));
   $('resScore').textContent = Math.round(resTarget * (1 - Math.pow(1 - k, 3)));
 }
 
@@ -958,12 +1145,14 @@ function pauseGame(notice, noResume){
   music.pause(); ++playAttempt; resetTracking();
   $('pNotice').hidden = !notice; $('pNotice').textContent = notice || '';
   $('pResume').hidden = !!noResume;
+  $('ovPause').querySelector('.sq-modalClose').hidden=!!noResume;
   $('ovPause').hidden = false; (noResume ? $('pRestart') : $('pResume')).focus();
 }
 function resumeGame(){
   if(S !== 'PAUSED'||$('pResume').hidden) return;
   closeModals(); $('ovPause').hidden = true;
   setState(prevS);
+  if(mode==='tap')$('tapPad').focus({preventScroll:true});else $('sGame').focus({preventScroll:true});
   if(R && !R.over && (sub === 'run' || sub === 'play')) startClock();
 }
 function restartCurrent(){
@@ -974,17 +1163,18 @@ function restartCurrent(){
   else if(was === 'SENTENCE_PRACTICE') startSentenceStage();
   else startWordStage();
 }
+let previousFocus;
 function openSettings(){
+  previousFocus=document.activeElement;
   $('ovSettings').hidden = false; modalOpen = 'settings';
-  const inHome = S === 'INTRO';
   $('camState').textContent = cam.ready ? '已开启（本机处理）' : mode === 'watch' ? '未使用 · 自主跟练' : '未开启';
   $('btnCamToggle').hidden = true;
   $('btnCamToggle').textContent = '检查 / 开启摄像头';
   $('setMusic').focus();
 }
 function openAbout(){ $('ovAbout').hidden = false; modalOpen = modalOpen === 'settings' ? 'about>settings' : 'about'; $('aboutClose').focus(); }
-function closeAbout(){ $('ovAbout').hidden = true; modalOpen = modalOpen === 'about>settings' ? 'settings' : ''; }
-function closeSettings(){ $('ovSettings').hidden = true; modalOpen = ''; if(S === 'PAUSED') $('pResume').hidden ? $('pRestart').focus() : $('pResume').focus(); }
+function closeAbout(){ $('ovAbout').hidden = true; modalOpen = modalOpen === 'about>settings' ? 'settings' : ''; if(modalOpen)$('btnAbout').focus();else $('qmain').focus({preventScroll:true}); }
+function closeSettings(){ $('ovSettings').hidden = true; modalOpen = ''; if(S === 'PAUSED') $('pResume').hidden ? $('pRestart').focus() : $('pResume').focus(); else previousFocus?.focus({preventScroll:true}); }
 function closeModals(){ $('ovSettings').hidden = true; $('ovAbout').hidden = true; modalOpen = ''; }
 
 /* ---------------- events ---------------- */
@@ -1013,21 +1203,32 @@ $('btnPractice').onclick = () => beginFlow('tutorial', fullPlan());
 $('gear').onclick = openSettings;
 $('aboutLink').onclick = openAbout;
 $('btnAllow').onclick = openCamera;
-$('btnSetupGo').onclick = () => launch(afterSetup);
+$('sGame').tabIndex=-1;
+$('btnTap').onclick = $('btnReadyTap').onclick = () => { stopCamera(); mode='tap'; beginFlow('show',fullPlan()); };
+$('tapPad').addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)tap()});
+$('tapPad').onclick=e=>{if(e.detail===0)tap()};
+$('btnReadyBack').onclick = goHome;
+$('btnSetupGo').onclick = () => {
+  if(!cam.ready||cam.recovering)return;
+  const stream=cam.stream;
+  launch(afterSetup);
+  if(video.paused)video.play().catch(()=>{if(cam.stream===stream)cameraLost('游戏画面启动失败。')});
+};
 $('btnNoCam').onclick = () => { stopCamera(); mode = 'watch'; launch(afterSetup); };
 $('btnSetupBack').onclick = goHome;
 $('btnStartShow').onclick = () => { ac(); beginFlow('show'); };
 $('btnReadyPractice').onclick = () => beginFlow('tutorial', fullPlan());
 $('btnAgain').onclick = () => { ac(); beginFlow('show'); };
 $('btnPracAgain').onclick = () => {
+  const missed=mode==='cam'&&lastMissed.length;
   mode='cam';
-  beginFlow('tutorial', lastMissed.length ? {words:lastMissed.slice(), sents:[]} : fullPlan());
+  beginFlow('tutorial', missed ? {words:lastMissed.slice(), sents:[]} : fullPlan());
 };
 $('btnHome').onclick = goHome;
 $('btnPause').onclick = () => pauseGame();
 $('pResume').onclick = resumeGame;
 $('pRestart').onclick = restartCurrent;
-$('pTutorial').onclick = () => { $('ovPause').hidden = true; stopAll(); beginFlow('tutorial', fullPlan()); };
+$('pTutorial').onclick = () => { $('ovPause').hidden = true; stopAll(); if(mode==='tap')mode='watch'; beginFlow('tutorial', fullPlan()); };
 $('pSettings').onclick = openSettings;
 $('pExit').onclick = goHome;
 $('setClose').onclick = closeSettings;
@@ -1043,22 +1244,37 @@ $('setSpeed').onchange = e => { settings.speed = e.target.value; applySettings()
 $('setReduce').onchange = e => { settings.reduce = e.target.checked; applySettings(); };
 music.onerror = () => { if(['PLAYING','SENTENCE_PRACTICE'].includes(S)) pauseGame('歌曲音频加载失败，请刷新页面重试。', true); };
 document.addEventListener('keydown', e => {
+  if(e.key==='Tab'){
+    const layer=['ovAbout','ovSettings','ovPause'].map($).find(el=>!el.hidden);
+    if(layer){
+      const stops=[...layer.querySelectorAll('button:not(:disabled),input,select,a[href],summary,[tabindex="0"]')].filter(el=>el.getClientRects().length);
+      const last=stops.at(-1),first=stops[0];
+      if(!layer.contains(document.activeElement)||e.shiftKey&&document.activeElement===first||!e.shiftKey&&document.activeElement===last){
+        e.preventDefault();(e.shiftKey?last:first)?.focus();
+      }
+    }
+    return;
+  }
+  if(e.code==='Space'&&S==='PLAYING'&&mode==='tap'&&e.target!==$('btnPause')&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+    e.preventDefault(); if(!e.repeat)tap(); return;
+  }
   if(e.code === 'Escape'){
     if(modalOpen === 'about' || modalOpen === 'about>settings') closeAbout();
     else if(modalOpen === 'settings') closeSettings();
     else if(S === 'PAUSED') resumeGame();
+    else if(['CAMERA_SETUP','READY','RESULTS'].includes(S))goHome();
     else pauseGame();
     return;
   }
   if(e.code === 'Space' && !e.repeat){
-    if(!e.target.closest('button,input,select,a,summary') && !$('btnPrimary').hidden && $('sGame').offsetParent){ e.preventDefault(); onPrimary(); }
+    if(!e.target.closest?.('button,input,select,a,summary') && !$('btnPrimary').hidden && $('sGame').offsetParent){ e.preventDefault(); onPrimary(); }
   }
 });
 document.addEventListener('visibilitychange', () => {
   if(document.hidden){
     resetTracking();
     pauseGame();
-  } else models.check();
+  } else { models.check(); ensureLoop(); }
 });
 addEventListener('pagehide', () => { stopAll(); stopCamera(); });
 addEventListener('pageshow', e => { if(e.persisted) goHome(); });
@@ -1071,3 +1287,4 @@ const lobby = createLobby({words,chart,lineText,models,music,settings});
 models.check();
 setInterval(()=>{if(!document.hidden)models.check()},300000);
 addEventListener('focus',()=>models.check());
+

@@ -74,4 +74,5 @@ sq-friends [data-hello]:after{content:attr(data-hello);display:block;position:ab
 }
 @media(max-width:460px){.rack-title sq-friends{display:none}}
 @media(prefers-reduced-motion:reduce){#app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:none!important;translate:none!important;transition:none!important}}
-.reduce #app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:non
+.reduce #app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:none!important;translate:none!important;transition:none!important}
+

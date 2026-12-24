@@ -1,4 +1,3 @@
-import {opening} from './companions.mjs?v=10';
 // Original interactive drawings for the two studio entrances.
 export function illustration(page){
  const book=page==='library', content=(book?`<path opacity=".18" transform="translate(0 6)" d="M4 42Q18 39 34 49 49 39 65 42L61 9Q49 5 34 18 20 5 9 10Z"/>
@@ -18,18 +17,7 @@ export function reveal(reduced){
  veil.onclick=finish;
  window.addEventListener('keydown',skip,true);
  window.addEventListener('wheel',finish,{passive:true});
- const images=[...veil.querySelectorAll('.sq-face')];
- for(const id of ['star','cloud']){
-  const img=new Image();img.src='./wave-'+id+'.webp?v=10';images.push(img);
- }
- // Skip a broken intro instead of showing a head without its body.
- const limit=setTimeout(finish,3600);
- Promise.all(images.map(img=>img.decode())).then(()=>{
-  clearTimeout(limit);
-  if(!veil.isConnected)return;
-  veil.classList.add('rolling');
-  opening(veil);
-  setTimeout(finish,3560);
- },finish);
+ veil.classList.add('rolling');
+ setTimeout(finish,2120);
 }
 

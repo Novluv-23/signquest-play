@@ -1,9 +1,10 @@
+import './companions.mjs?v=11';
 import {actor,poster,setActor,wordPlayer} from './coach.mjs?v=08';
 import {cardMotion} from './card-motion.mjs?v=082';
 import {icon} from './icons.mjs';
 import {makeTransport,waveform} from './instrument.mjs';
 import {tracks as albums,cover,time,pad} from './catalog.mjs';
-import {illustration,reveal} from './artwork.mjs?v=10';
+import {illustration,reveal} from './artwork.mjs?v=11';
 import {mountLens} from './lens.mjs';
 import {setupScroll,songStage} from './motion.mjs?v=09';
 const nav=[['home','首页','home'],['levels','音乐闯关','note'],['library','手语图鉴','book'],['history','我的记录','stats']];

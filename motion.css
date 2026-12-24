@@ -16,7 +16,6 @@
 .card-back .album-art{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;filter:brightness(.78)}
 .flying{border-radius:var(--disc-radius)}
 #sIntro{--disc-radius:clamp(6px,1.1vw,17px)}
-[data-theme=pixel] #sIntro{--disc-radius:2px}
 .spreadTitle,.axis{position:absolute;left:50%;top:50%;text-align:center;pointer-events:none;white-space:nowrap}
 .spreadTitle strong{font:italic 500 min(8.7vw,14svh)/.98 "Bodoni 72","Baskerville","Times New Roman",serif;letter-spacing:-.04em;word-spacing:.065em;display:block;padding-right:.06em}
 .spreadTitle span{font-size:clamp(14px,1.25vw,24px);font-weight:550;letter-spacing:.17em;display:block;margin-bottom:1.4svh}
@@ -47,8 +46,6 @@
 .destination i{position:absolute;bottom:.65em;right:.65em;width:clamp(30px,2.8vw,47px);aspect-ratio:1;border-radius:50%;background:#fff;color:#111;place-items:center;display:grid;opacity:0;transform:scale(.6) rotate(-20deg);transition:.28s}
 .album:is(:hover,:focus-visible) .destination{transform:translateY(-5px) rotate(-1deg);box-shadow:0 16px 30px -13px #15253e55}
 .album:is(:hover,:focus-visible) i,.album:first-child i{opacity:1;transform:none}
-[data-theme=pixel] .album:is(:hover,:focus-visible) .destination{box-shadow:5px 6px var(--accent);outline:1px solid}
-[data-theme=pixel] .album-hub{background:linear-gradient(#fff0,#eaf7ff99 55%,#fff0)}
 .reduce .scrollway{height:140%}.reduce .replay{display:none!important}
 @media(max-width:790px) and (min-height:650px){
  .collection{--width:min(91vw,62svh)}
@@ -71,11 +68,10 @@
 #qmain.scenic{overflow-anchor:none}
 .front button{scroll-margin-top:71svh}
 .collection :is(a,button){scroll-margin-bottom:65svh}
-.front.departed :is(.sq-lens-reveal,.sq-lens-glyph,[data-wave],[data-dot],[data-optics="cast"],.px-letter,.px-tap){animation:none!important}
+.front.departed :is(.sq-lens-reveal,.sq-lens-glyph,[data-wave],[data-dot],[data-optics="cast"]){animation:none!important}
 .front.departed .sq-lens:not(.sq-lens-still) .sq-lens-star{animation:sq-star-tick 6.2s cubic-bezier(.75,.02,.32,1) infinite}
 .viewport:not([data-view=grid]) .destination{transition:none}
 
-[data-theme=pixel] .front :is(.px-frame,.low){transform:var(--peel,none)}
 #sIntro .discover{display:none}
 @media(min-width:1020px) and (min-height:615px){
  [data-theme=glass] #sIntro .discover{position:absolute;display:flex;flex-direction:column;left:50%;bottom:12%;transform:translate(-50%,50%);padding:8px;gap:.55em;font-size:clamp(12px,.96vw,16px);font-weight:500;color:#394453;letter-spacing:.12em}

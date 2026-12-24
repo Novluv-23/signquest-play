@@ -5,7 +5,6 @@
  --head:clamp(64px,9.8svh,117px);--foot:clamp(61px,9svh,110px);--gutter:3.5vw;
  --fadeout:cubic-bezier(.21,.73,.24,1);
 }
-:root[data-theme=pixel]{--paper:#fff;--ink:#080a11;--accent:#054fff;--quiet:#455066;--foot:clamp(60px,8.3svh,104px)}
 html{font-synthesis:none;-webkit-font-smoothing:antialiased;font-kerning:normal}
 body{background:var(--paper)}
 #app{background:
@@ -14,15 +13,12 @@ body{background:var(--paper)}
  radial-gradient(ellipse at 63% 96%,#c9f4ed 2%,transparent 62%),
  linear-gradient(120deg,#dae6ff,#f3f4f8 60%,#e5edee);isolation:isolate}
 #app:before{content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;background-image:linear-gradient(to right,#384d7710 1px,transparent 1px),linear-gradient(to bottom,#384d7710 1px,transparent 1px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 280'%3E%3Cpath d='M140 136v8m-4-4h8' stroke='%23506b963e'/%3E%3C/svg%3E");background-size:4.6vw 4.6vw,4.6vw 4.6vw,18.4vw 18.4vw;background-position:1vw .35vh,1vw .35vh,10.2vw calc(.35vh + 9.2vw)}
-[data-theme=pixel] #app{background:#fff}
-[data-theme=pixel] #app:before{background:none}
-[data-theme=pixel] #app:not([data-state=INTRO]){background:linear-gradient(145deg,#cdf0ff 0,white 27%,white 76%,#e4eeff)}
 #sIntro{display:grid;grid-template-rows:var(--head) minmax(0,1fr) var(--foot);letter-spacing:.01em}
 #sIntro :where(h1,h2,h3,p){margin:0}
 #sIntro :where(button){border:0;background:none;padding:0;line-height:1.4;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:.55em;letter-spacing:.026em}
 #sIntro button:active{transition-duration:.08s}
 #sIntro .qi{width:1.32em;height:1.32em;flex:none;display:block}
-#sIntro .qbar,.qtools,#qlogo,#styleSwitch,#tabs,#tabs button{display:flex;align-items:center}
+#sIntro .qbar,.qtools,#qlogo,#tabs,#tabs button{display:flex;align-items:center}
 #sIntro .qbar{padding:0 var(--gutter);justify-content:space-between;position:relative;z-index:4;pointer-events:none}
 #sIntro .qbar button{pointer-events:auto}
 #qlogo{font:700 clamp(22px,min(2.26vw,4.1svh),50px)/1 "Avenir Next","Helvetica Neue",Arial,sans-serif;gap:.28em;letter-spacing:-.045em}
@@ -33,10 +29,6 @@ body{background:var(--paper)}
 #sIntro .qround:hover{background:#fff9;transform:scale(1.1)}
 #gear:hover svg{transform:rotate(60deg)}
 #gear svg{transition:transform .4s var(--fadeout)}
-#sIntro #styleSwitch{gap:.65em;font-size:clamp(13px,.91vw,18px);font-weight:500;border-radius:36px;background:#ffffff5c;border:1px solid #0c153228;padding:.59em 1em;transition:background .2s,transform .2s;line-height:1.4;white-space:nowrap}
-#sIntro #styleSwitch:hover{background:#fff;transform:translateY(-2px)}
-#styleSwitch i{display:block;width:.9em;height:.9em;background:#0351ff;box-shadow:-.25em .25em 0 #8fdcff}
-#styleSwitch svg{transform:rotate(-45deg);width:1.12em}
 #qmain{position:relative;overflow:auto;scrollbar-width:none;outline:none;min-height:0;min-width:0}
 #qmain::-webkit-scrollbar{display:none}
 #tabs{position:relative;z-index:3;margin:0 var(--gutter);border-top:1px solid #131c354d;align-items:stretch}
@@ -79,34 +71,6 @@ body{background:var(--paper)}
 .practicegrid button:hover .studio-icon{transform:translateY(-4px) rotate(-6deg)}
 .practicegrid button:hover .leaf{transform:translateY(-12%) rotate(9deg)}
 /* 06 */
-[data-theme=pixel] #qlogo,[data-theme=pixel] #sIntro .qround,[data-theme=pixel] #sIntro #styleSwitch{background:#fff;box-shadow:0 2px 6px #29437b17}
-[data-theme=pixel] #qlogo{font:italic 600 clamp(27px,min(3.25vw,5.1svh),62px)/1 "Bodoni 72","Baskerville","Times New Roman",serif;letter-spacing:-.055em;border-radius:80px;padding:.19em .73em .22em .64em}
-[data-theme=pixel] #qlogo svg{display:none}
-[data-theme=pixel] #sIntro .qround{width:clamp(42px,3.98vw,66px)}
-[data-theme=pixel] #sIntro #styleSwitch{border:0;padding:.86em 1.18em}
-[data-theme=pixel] #styleSwitch i{border-radius:50%;background:linear-gradient(120deg,#87bfff,#ffc4ef 49%,#92f3f0);box-shadow:0 0 0 1px #0002;width:1.2em;height:1.2em}
-[data-theme=pixel] #tabs{margin:0;padding:0 3.5vw;background:white;border-color:#0c1829ab}
-[data-theme=pixel] #tabs button>*{transform:none}
-[data-theme=pixel] #tabs button:after,[data-theme=pixel] #tabs button+button:before{display:none}
-[data-theme=pixel] #tabs button[aria-current=page] svg{display:none}
-[data-theme=pixel] #tabs button[aria-current=page]:before{display:block;position:static;content:'';background:var(--accent);width:1em;height:1em;border-radius:2px}
-[data-theme=pixel] .artboard{height:33.2svh;margin-top:3.5svh}
-[data-theme=pixel] .low{flex-direction:column;justify-content:flex-start;gap:clamp(17px,4.6svh,66px);padding:0 0 2svh;text-align:center}
-[data-theme=pixel] .invitation p{font-size:clamp(19px,min(2.03vw,3.5svh),41px);letter-spacing:.115em;font-weight:470}
-[data-theme=pixel] .actions{justify-content:center;margin-top:3.25svh;gap:3.4vw}
-[data-theme=pixel] #sIntro :is(.qmainbtn,.outline,.listen){box-shadow:3px 4px 0 #0c2176;border-radius:4px}
-[data-theme=pixel] #sIntro .qmainbtn:hover{transform:translateY(-2px);background:#0441dd}
-[data-theme=pixel] #sIntro .start{font-size:clamp(23px,min(2.46vw,4.25svh),44px);box-shadow:.23em .25em 0 #021e79;padding:.44em 1.52em}
-[data-theme=pixel] #sIntro .listen{border:2px solid;padding:.5em 1.35em;box-shadow:1px 2px 0 #101114;background:white;font-size:clamp(17px,min(1.84vw,3svh),33px)}
-[data-theme=pixel] #sIntro .listen:active,[data-theme=pixel] #sIntro .qmainbtn:active{box-shadow:none;transform:translate(2px,3px)}
-[data-theme=pixel] .practice{width:100%;padding:0}
-[data-theme=pixel] .practice:before,[data-theme=pixel] .practicegrid button:before,[data-theme=pixel] #sIntro .practicegrid .qi{display:none}
-[data-theme=pixel] .practice h2{display:flex;gap:1.5em;align-items:center;justify-content:center;font-size:clamp(19px,min(2.05vw,3.65svh),42px)}
-[data-theme=pixel] .practice h2:before,[data-theme=pixel] .practice h2:after{content:'';width:3.9em;height:1px;background:#0008}
-[data-theme=pixel] .practicegrid{margin-top:1.8svh;justify-content:center;gap:3.2vw}
-[data-theme=pixel] #sIntro .practicegrid button{flex:none;min-width:11em;padding:.35em 1.2em;border:1.8px solid;border-radius:4px;background:#fffd;font-size:clamp(17px,min(1.96vw,3.2svh),36px);font-weight:570;gap:1em;transition:transform .23s,box-shadow .23s}
-[data-theme=pixel] #sIntro .practicegrid button:hover{box-shadow:4px 4px 0 var(--accent);transform:translate(-2px,-2px)}
-[data-theme=pixel] .studio-icon{width:2.1em;height:1.7em}
 
 /* Opening: the two halves meet at the same line as the wave */
 #curtain{position:fixed;inset:0;overflow:hidden;z-index:150;display:grid;place-items:center;background:transparent;border:0;width:100%;height:100%;padding:0;color:white;animation:unveil-safe .1s 4s forwards}
@@ -122,15 +86,8 @@ body{background:var(--paper)}
 .wake i{width:clamp(3px,.46vw,8px);height:100%;background:#fff;animation:bounce .32s ease-in-out infinite alternate}
 .wake i:nth-child(2n){animation-delay:-.21s}.wake i:nth-child(3n){animation-delay:-.12s}
 #curtain.rolling .wake{animation:que .85s ease both}
-[data-theme=pixel] #curtain .veil{background:#064ff7}
-[data-theme=pixel] #curtain.rolling .veil{display:none}
-[data-theme=pixel] #curtain .wordmark{font-family:"Times New Roman",serif;font-style:italic}
-.blinds{inset:0;display:flex}
-.blinds i{height:100%;flex:1;background:#0653ff;transform-origin:50% 0%;animation:pixels-rise .59s steps(11,end) var(--delay) both;box-shadow:0 1.5em #47b5ff,0 3em #a6e7ff;margin-right:-1px}
-.blinds i:nth-child(2n){transform-origin:50% 100%}
 @keyframes open-glass{from{transform:translateX(0)}to{transform:translateX(-101%)}}
 @keyframes open-glass-right{from{transform:translateX(0) rotateY(180deg)}to{transform:translateX(101%) rotateY(180deg)}}
-@keyframes pixels-rise{to{transform:scaleY(0)}}
 @keyframes bounce{from{transform:scaleY(.2)}to{transform:scaleY(1.25)}}
 @keyframes que{0%{opacity:0;transform:translateY(.18em)}38%,68%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-.13em) scale(1.05)}}
 @keyframes unveil-safe{to{visibility:hidden;pointer-events:none}}
@@ -153,7 +110,6 @@ body{background:var(--paper)}
 .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding-bottom:4svh}
 .summary>div{border-top:1px solid #1116;font-weight:500;display:flex;align-items:baseline;gap:1.7vw;padding-top:1.7svh;font-size:clamp(14px,1.25vw,23px)}
 .summary strong{font:520 clamp(40px,min(6vw,9svh),120px)/1.1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.07em}
-[data-theme=pixel] .summary strong{color:var(--accent);font-family:"Bodoni 72",serif;font-style:italic}
 .logheading{padding:1.6svh 0}
 .logheading h2{font-size:clamp(20px,2vw,30px);font-weight:570}
 #sIntro .logline{width:100%;text-align:left;justify-content:space-between;border-top:1px solid #1113;gap:1.2em;padding:1.4em 1em;transition:background .25s}
@@ -234,23 +190,17 @@ body{background:var(--paper)}
  .lexicon{grid-template-columns:repeat(4,minmax(0,1fr))}
  .summary{grid-template-columns:1fr 1fr}
  .logline b{font-size:14px}
- [data-theme=pixel] #sIntro .practicegrid button{min-width:0}
- [data-theme=pixel] .practice h2{font-size:20px}
  .subpage{width:90vw}
 }
 @media(max-width:560px){
  :root{--head:65px;--foot:58px}
- [data-theme=pixel] #sIntro .qround,#sIntro .qround{width:32px}
- [data-theme=pixel] #qlogo,#qlogo{font-size:21px;padding:0;box-shadow:none}
- [data-theme=pixel] #qlogo{padding:6px 10px}
- [data-theme=pixel] #sIntro #styleSwitch,#sIntro #styleSwitch{padding:.4em .75em;font-size:12px}
- #styleSwitch .qi{display:none}.qtools{gap:6px}
+ #sIntro .qround{width:32px}
+ #qlogo{font-size:21px;padding:0;box-shadow:none}
  .artboard{height:40svh}
  .actions{gap:4.5vw}
- #sIntro .start,[data-theme=pixel] #sIntro .start{min-width:0;padding:.7em 1.4em;font-size:17px}
- [data-theme=pixel] .invitation p{font-size:16px}
- [data-theme=pixel] #sIntro .listen,#sIntro .listen{font-size:15px}
- [data-theme=pixel] #sIntro .practicegrid button,#sIntro .practicegrid button{font-size:14px;gap:.5em}
+ #sIntro .start{min-width:0;padding:.7em 1.4em;font-size:17px}
+ #sIntro .listen{font-size:15px}
+ #sIntro .practicegrid button{font-size:14px;gap:.5em}
  .practicegrid .qi{display:none!important}
  .studio-icon{height:31px}
  #tabs button{font-size:12px;gap:.15em;flex-direction:column}
@@ -273,9 +223,6 @@ body{background:var(--paper)}
 }
 @media(max-height:650px){
  .artboard{height:51svh}
- [data-theme=pixel] .artboard{height:29svh;margin-top:1.2svh}
- [data-theme=pixel] .actions{margin-top:2svh}
- [data-theme=pixel] .low{gap:3svh}
  .practicegrid{margin-top:.8svh}
  #sheet{padding:22px 29px}
  #qbody h2{font-size:23px}

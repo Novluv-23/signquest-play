@@ -14,7 +14,7 @@ export function songStage(){
    <div class="spreadTitle"><span>音乐闯关</span><strong>Pick a track</strong></div>
    <div class="axis" aria-hidden="true"><svg viewBox="-50 -50 100 100"><path d="M0 -42 Q4 -4 42 0 Q4 4 0 42 Q-4 4 -42 0 Q-4 -4 0 -42"/></svg></div>
    <div class="collection" inert>
-     <div class="rack-title"><h1>音乐闯关</h1><p>1 首手语挑战 <span> / </span> 9 首试听</p>
+     <div class="rack-title"><h1>音乐闯关</h1><sq-friends></sq-friends><p>1 首手语挑战 <span> / </span> 9 首试听</p>
        <button data-replay="1" class="replay">${icon('replay')} 重播转场</button></div>
      <div class="rack">${albums.map((a,i)=>`<a class="album" href="#song-${i+1}" title="《${a.album}》 · ${a.artist}" data-song="${i}">
        <span class="destination">${cover(a)}${a.scope?'<em>手语挑战</em>':''}<i>${icon(a.scope?'play':'listen')}</i></span>
@@ -33,7 +33,6 @@ export function setupScroll(scroller,{initial=0,reduced=false,onChange,stageArt}
        scene=one('.space3D'),gallery=one('.collection'),title=one('.rack-title'),ring=one('.axis'),
        copy=one('.spreadTitle'),travel=one('.travel'),cards=[...scroller.querySelectorAll('.flying')],
        destinations=[...scroller.querySelectorAll('.destination')];
- const pixel=!!one('.px-frame');
  const ac=new AbortController(),sig={signal:ac.signal};
  let end=0,h,w,targets=[],p=initial,frame=0,autoframe=0,dead=false,status,mode,focusAfter=false;
  const setMode=name=>{
@@ -56,10 +55,8 @@ export function setupScroll(scroller,{initial=0,reduced=false,onChange,stageArt}
   if(status!==next){status=next;onChange(next)}
   const out=range(p,0,.185),enter=range(p,.055,.242),t=range(p,.29,.525);
   home.style.opacity=1-out; home.style.visibility=out===1?'hidden':'visible';
-  // The fixed pixel background must keep the viewport as its containing block at rest.
   const peel=out===0||out===1?'none':`translateY(${-h*.085*out}px) scale(${1+out*.31})`;
-  if(pixel)home.style.setProperty('--peel',peel);
-  else home.style.transform=peel;
+  home.style.transform=peel;
   hub.style.visibility=p<=.001?'hidden':'visible';
   stageArt?.(out===1);
   if(p<=.001){scene.style.visibility='hidden';travel.style.visibility='hidden';return}

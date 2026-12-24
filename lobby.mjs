@@ -3,15 +3,15 @@ import {cardMotion} from './card-motion.mjs?v=082';
 import {icon} from './icons.mjs';
 import {makeTransport,waveform} from './instrument.mjs';
 import {tracks as albums,cover,time,pad} from './catalog.mjs';
-import {illustration,reveal} from './artwork.mjs';
-import {mountPixel} from './pixel.mjs';
+import {illustration,reveal} from './artwork.mjs?v=09';
+import './companions.mjs?v=09';
 import {mountLens} from './lens.mjs';
-import {setupScroll,songStage} from './motion.mjs';
+import {setupScroll,songStage} from './motion.mjs?v=09';
 const nav=[['home','首页','home'],['levels','音乐闯关','note'],['library','手语图鉴','book'],['history','我的记录','stats']];
 const speeds=[['.6','慢速','0.6×'],['.75','练习','0.75×'],['1','原速','1.0×']];
 const key='signquest.clay01.v1';
 const mix=arr=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const get=id=>document.getElementById(id),html=document.documentElement;
+const get=id=>document.getElementById(id);
 const types={cam:'手语挑战',watch:'自由跟练',tap:'空格节拍',quiz:'记忆挑战'};
 function entries(){
  try{
@@ -41,7 +41,6 @@ export function createLobby({words,chart,lineText,models,music,settings}){
  const stopPreview=transport.stop;
  get('gear').addEventListener('click',stopPreview);
  const reduced=()=>settings.reduce||matchMedia('(prefers-reduced-motion: reduce)').matches;
- const pixel=()=>html.dataset.theme==='pixel';
  function current(to){
   page=to;wrap.dataset.page=to;
   for(const t of tabs.children)t.setAttribute('aria-current',t.dataset.go===to?'page':'false');
@@ -53,7 +52,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
  function splash(start=0){
   destroy();main.className='scenic';
   main.innerHTML=`<div class="scrollway"><div class="viewport"><section class="front" aria-label="首页">
-    <div class="artboard"></div>
+    <div class="artboard"><sq-friends></sq-friends></div>
     <button class="discover" data-go="levels" aria-label="滚动选歌"><i></i>下滑选歌</button>
     <div class="low">
       <div class="invitation"><p>看动作示范，跟着音乐做手语</p>
@@ -61,32 +60,15 @@ export function createLobby({words,chart,lineText,models,music,settings}){
       <button class="listen" data-go="preview" data-track="0" data-label="试听音乐" aria-pressed="false">${icon('listen')} <span>试听音乐</span></button>
       </div></div>
       <section class="practice"><h2>练习室</h2>
-      <div class="practicegrid">${[['library','手语图鉴'],['quiz','记忆挑战']].map(([g,t])=>`<button data-go="${g}">${illustration(g,pixel())}<span>${t}</span>${icon('arrow')}</button>`).join('')}</div></section>
+      <div class="practicegrid">${[['library','手语图鉴'],['quiz','记忆挑战']].map(([g,t])=>`<button data-go="${g}">${illustration(g)}<span>${t}</span>${icon('arrow')}</button>`).join('')}</div></section>
     </div>
    </section>${songStage()}</div></div>`;
   artOff=false;
-  art=(pixel()?mountPixel:mountLens)(main.querySelector('.artboard'),{reduced:reduced(),chart});
+  art=mountLens(main.querySelector('.artboard'),{reduced:reduced(),chart});
   scroll=setupScroll(main,{initial:start,reduced:reduced(),onChange:current,stageArt:off=>{
    if(off!==artOff){artOff=off;art.update({reduced:off||reduced()})}
   }});
  }
- function chrome(){
-  const btn=get('styleSwitch');
-  btn.setAttribute('aria-label','切换到'+(pixel()?'玻璃':'像素')+'主题');
-  btn.title=btn.getAttribute('aria-label');
-  btn.innerHTML=`<i aria-hidden="true"></i>${pixel()?'玻璃':'像素'}${icon('arrow')}`;
-  get('themeChoice').value=html.dataset.theme;
-  document.querySelector('meta[name=theme-color]').content=pixel()?'#ffffff':'#e1ebfc';
- }
- function changeTheme(t){
-  const p=scroll?.position;
-  stopPreview();html.dataset.theme=t;chrome();
-  try{localStorage.setItem('sq07.theme',t)}catch{}
-  if(p!=null)splash(p);
-  if(!reduced())wrap.animate([{opacity:.55},{opacity:1}],{duration:355});
- }
- get('styleSwitch').onclick=()=>changeTheme(pixel()?'glass':'pixel');
- get('themeChoice').addEventListener('change',e=>changeTheme(e.target.value));
  const syncMotion=()=>{if(scroll){const p=scroll.position;stopPreview();splash(p)}};
  get('setReduce').addEventListener('change',()=>queueMicrotask(syncMotion));
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',syncMotion);
@@ -185,7 +167,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   get('verdict').querySelector('button').focus();
  }
  function historyView(){
-  main.innerHTML=`<div class="subpage"><div class="qtitle"><h1>我的记录</h1><span>${canSave?'保存在此浏览器':'仅本次有效'}</span></div>
+  main.innerHTML=`<div class="subpage"><div class="qtitle"><h1>我的记录</h1><span>${canSave?'保存在此浏览器':'仅本次有效'}</span><sq-friends></sq-friends></div>
   <section class="summary">${[['cam','手语挑战'],['tap','空格节拍'],['watch','自由跟练'],['quiz','记忆挑战']].map(([k,t])=>`<div><strong>${pad(state.runs.filter(r=>r.mode===k).length)}</strong>${t}</div>`).join('')}</section>
   <div class="logheading"><h2>最近练习</h2><small>保留最近 100 次</small></div>
   ${state.runs.length?state.runs.map(r=>`<button class="logline" ${r.mode==='quiz'?'data-go="quiz"':'data-level="'+r.scope+'"'}>
@@ -265,7 +247,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   visit('levels',true);songCard(Number(found[1])-1);
   return true;
  };
- chrome();splash();
+ splash();
  const deep=deepLink();
  reveal(reduced()||deep);
  window.addEventListener('hashchange',deepLink);

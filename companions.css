@@ -1,0 +1,77 @@
+/* The two sides of the glass curtain carry the cast offstage. */
+#curtain .veil{background:radial-gradient(115% 84% at 99% 5%,#76689552,transparent 62%),linear-gradient(100deg,#101221,#202237 93%,#48466a 98.8%,#bfe2ff 99.7%,#fff)}
+#curtain .right{background:radial-gradient(120% 90% at 94% 8%,#457c8e66,transparent 60%),linear-gradient(100deg,#101221,#1b2938 93%,#3f6274 98.8%,#b2eddc 99.7%,#fff)}
+#curtain.rolling .veil{animation-delay:1.17s;animation-duration:.94s}
+#curtain .wordmark{top:54%;font-size:clamp(42px,min(8.3vw,15vh),168px)}
+#curtain .wake{top:77%;height:4vh}
+#curtain.rolling :is(.wordmark,small,.wake){animation:cast-type 1.5s ease both}
+#curtain .cast{--d:min(17vw,23vh,236px);width:var(--d);bottom:48%;filter:drop-shadow(0 .65em 15px #050b1f59);transform-origin:50% 65%}
+#curtain:not(.rolling) :is(.cast,.wordmark,.wake){opacity:0}
+#curtain .cast-star{right:50%;--side:-1}
+#curtain .cast-cloud{left:50%;--side:1}
+#curtain.rolling .cast{animation:meet 1.81s cubic-bezier(.28,.75,.35,1) both}
+#curtain .glint,.sq-spark{clip-path:polygon(50% 0,61% 34%,100% 50%,61% 64%,50% 100%,39% 64%,0 50%,39% 34%)}
+#curtain .glint{width:min(7vw,9vh);aspect-ratio:1;background:#fff;top:30%;opacity:0}
+#curtain.rolling .glint{animation:high-five .68s .55s both}
+@keyframes meet{
+ 0%{opacity:0;transform:translate(calc(var(--side)*180%),55%) rotate(calc(var(--side)*55deg)) scale(.35)}
+ 22%{opacity:1;transform:translate(calc(var(--side)*37%),-10%) rotate(calc(var(--side)*14deg))}
+ 34%{transform:translate(calc(var(--side)*-5%),4%) rotate(calc(var(--side)*-13deg)) scale(.95,1.04)}
+ 47%{transform:translate(calc(var(--side)*25%),-13%) rotate(calc(var(--side)*12deg))}
+ 66%{transform:translate(calc(var(--side)*17%),0) rotate(calc(var(--side)*5deg))}
+ 74%{opacity:1;transform:translate(calc(var(--side)*8%),6%) rotate(calc(var(--side)*-6deg))}
+ 100%{opacity:0;transform:translate(calc(var(--side)*190%),-24%) rotate(calc(var(--side)*42deg)) scale(.48)}
+}
+@keyframes cast-type{0%{opacity:0;transform:translateY(.25em)}22%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-.17em)}}
+@keyframes high-five{0%{opacity:0;transform:scale(.1)}30%{opacity:1;transform:scale(1) rotate(40deg)}100%{opacity:0;transform:translateY(-100%) scale(.18) rotate(120deg)}}
+
+sq-friends{--d:clamp(48px,5vw,78px);display:inline-flex;align-items:center;isolation:isolate;flex:none;vertical-align:middle}
+#app sq-friends button[data-friend]{display:block;position:relative;flex:none;width:var(--d);height:var(--d);padding:0;border:0;background:transparent;cursor:pointer;line-height:1;border-radius:50%;color:#141728;touch-action:manipulation;user-select:none;outline-offset:4px}
+sq-friends button+button{margin-left:calc(var(--d)*-.12)}
+sq-friends [data-friend=star]{--lean:-7deg}
+sq-friends [data-friend=cloud]{--lean:7deg;--delay:-1.9s}
+.sq-jump,.sq-tilt,#app sq-friends svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sq-tilt,.sq-look{transition:transform .24s cubic-bezier(.24,.86,.28,1)}
+#app sq-friends svg{transform:rotate(var(--lean));filter:drop-shadow(0 4px 4px #33375d2b)}
+#app sq-friends button:is(:hover,:focus-visible){z-index:3}
+#app sq-friends button:is(:hover,:focus-visible) svg{filter:drop-shadow(0 9px 7px #282f632f);scale:1.1;translate:0 -6%}
+#app sq-friends button svg{transition:scale .35s cubic-bezier(.22,1.55,.34,1),translate .25s ease-out,filter .25s}
+.sq-spark{position:absolute;top:45%;left:45%;width:13%;height:13%;pointer-events:none;opacity:0}
+sq-friends [data-hello]:after{content:attr(data-hello);display:block;position:absolute;z-index:5;pointer-events:none;left:50%;bottom:106%;transform:translateX(-50%);width:max-content;font:560 14px/1.2 var(--font-cn);color:#142239;background:#fffffff2;padding:.65em 1em;border-radius:18px 18px 18px 3px;box-shadow:0 5px 18px #252b4719;animation:hello-in .3s var(--fadeout)}
+@keyframes hello-in{from{opacity:0;translate:0 8px}}
+/* Align the lower silhouette with the tops of the glass wordmark's letters. */
+.artboard sq-friends{position:absolute;inset:0;display:block;z-index:2;pointer-events:none;--d:min(10.8vw,14.2svh)}
+#app .artboard sq-friends button[data-friend]{position:absolute;pointer-events:auto;margin:0;bottom:68.7%;left:19%;translate:-50% 0}
+#app .artboard sq-friends button[data-friend=cloud]{left:79%;bottom:68.8%;--d:min(9.8vw,13.7svh)}
+.artboard [data-friend]:before{content:"";position:absolute;bottom:6%;left:18%;width:64%;height:9%;background:radial-gradient(ellipse,#30254244,transparent 70%);filter:blur(2px);z-index:-1}
+.artboard [data-hello]:after{bottom:auto;top:36%;left:113%;transform:none}
+.artboard [data-friend=cloud][data-hello]:after{left:auto;right:113%;border-radius:17px 17px 3px 17px}
+.rack-title sq-friends,.qtitle sq-friends{--d:clamp(40px,min(4.2vw,6.5svh),68px)}
+:is(.rack-title,.qtitle) sq-friends [data-hello]:after{bottom:auto;top:98%}
+.rack-title:has([data-hello]){position:relative;z-index:3}
+.qtitle sq-friends{order:2;margin-left:auto}
+.rack-title,.qtitle{position:relative;z-index:2}
+.sq-cameraFrame sq-friends{position:absolute;left:50%;top:50%;translate:-50% -68%;gap:clamp(98px,min(24vh,15vw),200px);--d:min(9vw,15vh);pointer-events:none}
+.sq-cameraFrame sq-friends button{pointer-events:auto;margin:0}
+.sq-cameraFrame:has(#camPreview:not([hidden])) sq-friends{display:none}
+#sReady sq-friends{--d:min(14vw,17svh)}
+.sq-recapTop{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.sq-recapTop sq-friends{--d:min(5.6vw,8vh)}
+#sResults .sq-recapTop:has([data-hello]){z-index:2}
+.sq-recapTop [data-hello]:after{bottom:auto;top:100%}
+@media (prefers-reduced-motion:no-preference){
+ :root:not(.reduce) .artboard sq-friends .sq-jump{animation:perk 4.2s var(--delay,0s) ease-in-out infinite}
+ :root:not(.reduce) :is(#sReady,#sResults) sq-friends .sq-jump{animation:cheer .95s .05s both}
+ :root:not(.reduce) :is(#sReady,#sResults) sq-friends button+button .sq-jump{animation-delay:.21s}
+}
+@keyframes perk{0%,73%,100%{translate:0 0}82%{translate:0 -7%}91%{translate:0 -1%}96%{translate:0 -2%}}
+@keyframes cheer{0%{translate:0 12%;scale:.7}30%{translate:0 -18%;scale:1.05}60%{translate:0 0;scale:1}78%{translate:0 -6%}100%{translate:0 0}}
+@media(max-width:740px){
+ .rack-title sq-friends{--d:35px}.rack-title p{display:none}
+ .artboard sq-friends{--d:min(15vw,11.9svh)}
+ #app .artboard sq-friends button[data-friend=cloud]{--d:min(14vw,11.7svh)}
+ .sq-cameraFrame sq-friends{--d:min(13vw,11vh)}
+}
+@media(max-width:460px){.rack-title sq-friends{display:none}}
+@media(prefers-reduced-motion:reduce){#app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:none!important;translate:none!important;transition:none!important}}
+.reduce #app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:non

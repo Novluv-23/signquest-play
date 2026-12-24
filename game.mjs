@@ -1,5 +1,5 @@
 import {poster,demonstrate,clearDemo,tickDemo,holdDemo,replayDemo,recapMotion,stopRecap} from './coach.mjs?v=08';
-import {createLobby} from './lobby.mjs?v=082';
+import {createLobby} from './lobby.mjs?v=09';
 import {words, syllables, songTime, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs";
 import {VOCAB, Tracker} from "./dtw.mjs?v=08";
 import {trackBeat, deadline, judgeable} from "./game-dtw.mjs";
@@ -45,6 +45,7 @@ function mountPlayViews(){
   visual.className='sq-cameraFrame';
   visual.innerHTML='<div class="sq-focus"><i></i><i></i><i></i><i></i></div>'+
     '<div class="sq-standby" aria-hidden="true"><div class="sq-camLens">'+webcam+'</div><span>摄像头未开启</span></div>';
+  visual.insertAdjacentHTML('beforeend','<sq-friends></sq-friends>');
   visual.append($('camPreview'),$('setupMsg'));
   panel.append(visual,side);
   $('btnAllow').innerHTML=webcam+'开启摄像头';
@@ -75,6 +76,10 @@ function mountPlayViews(){
   const review=$('sResults').querySelector('.sq-reflection');
   const actions=$('sResults').querySelector('.resBtns');
   report.append($('recapScope'),$('resTitle'),$('resFull'),$('sResults').querySelector('.resMain'),$('sResults').querySelector('.statGrid'),$('sResults').querySelector('.resLine'));
+  const top=document.createElement('div');
+  top.className='sq-recapTop';
+  report.prepend(top);top.append($('recapScope'));
+  top.insertAdjacentHTML('beforeend','<sq-friends></sq-friends>');
   review.insertAdjacentHTML('afterbegin','<div id="sqRecapHeading"></div>');
   review.append($('recap'),$('review'),$('resNote'));
   review.parentNode.append(actions);

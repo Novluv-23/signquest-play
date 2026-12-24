@@ -92,9 +92,9 @@
 #sIntro .album:active .destination,#sIntro .lexicon button:active{
  transform:translateY(-1px);transition-duration:92ms;box-shadow:0 4px 12px -6px #16263b40
 }
-#sheet[data-motion]::backdrop{transition:opacity 170ms var(--fadeout);opacity:1}
+#sheet[data-motion]::backdrop{transition:opacity 290ms cubic-bezier(.4,0,.2,1);opacity:1}
 @starting-style{#sheet[data-motion][open]::backdrop{opacity:0}}
-#sheet[data-motion][data-leaving]::backdrop{opacity:0;transition:opacity 145ms ease-in-out}
+#sheet[data-motion][data-leaving]::backdrop{opacity:0;transition:opacity 205ms ease-in-out}
 #sheet[data-leaving]>*{pointer-events:none}
 .reduce #sheet::backdrop{transition:none}
 @media(prefers-reduced-motion:reduce){#sheet[data-motion]::backdrop{transition:none}}

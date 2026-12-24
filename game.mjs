@@ -1,5 +1,5 @@
 import {poster,demonstrate,clearDemo,tickDemo,holdDemo,replayDemo,recapMotion,stopRecap} from './coach.mjs?v=08';
-import {createLobby} from './lobby.mjs?v=081';
+import {createLobby} from './lobby.mjs?v=082';
 import {words, syllables, songTime, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs";
 import {VOCAB, Tracker} from "./dtw.mjs?v=08";
 import {trackBeat, deadline, judgeable} from "./game-dtw.mjs";

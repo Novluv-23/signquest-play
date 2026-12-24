@@ -1,5 +1,4 @@
-// Unit step of a damped spring. Sample once so the compositor can play the
-// curve without a requestAnimationFrame loop or a dependency on frame rate.
+// Sample a damped spring once for use as transform keyframes.
 function spring(damping,frequency,duration){
  const w=frequency*Math.sqrt(1-damping*damping);
  return Array.from({length:41},(_,i)=>{
@@ -8,7 +7,26 @@ function spring(damping,frequency,duration){
     (Math.cos(w*t)+damping*frequency/w*Math.sin(w*t));
  });
 }
-const release=spring(.57,25,420),expand=spring(.73,21,440);
+const release=spring(.49,23,460);
+const duration=680;
+// Let size bounce, but damp the travel more to avoid sliding past the centre.
+const zoom=spring(.59,14,duration),travel=spring(.82,16,duration);
+const pose=(x,y,k)=>'translate3d('+x+'px,'+y+'px,0) scale('+k+')';
+// Keep the opening leg visible even when a cover or video takes a long frame
+// to decode. Once the overshoot is visible the compositor finishes the tail.
+function startPop(animation){
+ animation.pause();
+ let last,elapsed=0;
+ function advance(now){
+  if(animation.playState==='idle')return;
+  if(last!==undefined)elapsed+=Math.min(40,now-last);
+  last=now;
+  animation.currentTime=elapsed;
+  if(elapsed>=340 || document.hidden)animation.play();
+  else requestAnimationFrame(advance);
+ }
+ requestAnimationFrame(advance);
+}
 const easeOut='cubic-bezier(.2,.76,.24,1)';
 const selector='.rack .album,.lexicon button,.practicegrid button,.logline,.qtempo button,.qtracks button,#recapCards button,.coachbar button';
 const target=e=>e.target.closest?.(selector);
@@ -16,11 +34,11 @@ const visual=el=>el.querySelector('.destination')||el;
 
 export function cardMotion({wrap,sheet,body,reduced}){
  const animations=new WeakMap();
- let held,source,opening,content,closing,dx=0,dy=0;
+ let held,source,opening,content,closing,dx=0,dy=0,initial=1;
  function press(card,key){
   if(reduced()||!card||card.disabled||held)return;
   const el=visual(card);
-  const depth=card.matches('.qtracks button,.logline') ? .018 : .045;
+  const depth=card.matches('.qtracks button,.logline') ? .032 : .075;
   const first=getComputedStyle(el).scale;
   animations.get(el)?.cancel();
   const down=el.animate([{scale:first==='none'?'1':first},{scale:String(1-depth)}],
@@ -34,11 +52,11 @@ export function cardMotion({wrap,sheet,body,reduced}){
   down.cancel();
   if(!el.isConnected||reduced())return;
   // A quick tap still reaches the pressure point. Never defer the click.
-  const finish=!cancel && start<depth*.9 ? 48*(1-start/depth) : 0;
+  const finish=!cancel && start<depth*.9 ? 65*(1-start/depth) : 0;
   const size=finish?depth:start;
-  const frames=release.map((p,i)=>({scale:String(1-size*(1-p)),offset:(finish+i*420/40)/(finish+420)}));
+  const frames=release.map((p,i)=>({scale:String(1-size*(1-p)),offset:(finish+i*460/40)/(finish+460)}));
   if(finish)frames.unshift({scale:String(1-start),offset:0,easing:easeOut});
-  const up=el.animate(frames,{duration:420+finish});
+  const up=el.animate(frames,{duration:460+finish});
   animations.set(el,up);
  }
  document.addEventListener('pointerdown',e=>{
@@ -68,24 +86,32 @@ export function cardMotion({wrap,sheet,body,reduced}){
   const fresh=!sheet.open;
   closing?.cancel();closing=null;delete sheet.dataset.leaving;
   content?.cancel();
-  if(fresh){
-   opening?.cancel();
-   const r=source?.getBoundingClientRect();
-   dx=r?(r.left+r.width/2-innerWidth/2)*.11:0;
-   dy=r?(r.top+r.height/2-innerHeight/2)*.11:16;
-   sheet.toggleAttribute('data-motion',!reduced());
-   sheet.showModal();
+  if(!fresh){
+   if(!reduced())content=body.animate([
+    {opacity:.3,transform:'translateY(15px) scale(.94)'},
+    {opacity:1,transform:'translateY(-2px) scale(1.012)',offset:.68},
+    {opacity:1,transform:'none'}
+   ],{duration:310,easing:easeOut});
+   return;
   }
-  if(reduced())return;
-  if(fresh){
-   opening=sheet.animate(expand.map((p,i)=>({
-    transform:'translate('+dx*(1-p)+'px,'+dy*(1-p)+'px) scale('+(1-.105*(1-p))+')',
-    opacity:1-Math.pow(1-Math.min(1,i/14),2)
-   })),{duration:440});
-  }else{
-   content=body.animate([{opacity:.45,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
-    {duration:190,easing:easeOut});
-  }
+  opening?.cancel();
+  // Measure before the native dialog moves focus and makes the page inert.
+  const r=source && visual(source).getBoundingClientRect();
+  const animate=!reduced();
+  sheet.toggleAttribute('data-motion',animate);
+  sheet.showModal();
+  if(!animate)return;
+  const end=sheet.getBoundingClientRect();
+  dx=r?r.left+r.width/2-end.left-end.width/2:0;
+  dy=r?r.top+r.height/2-end.top-end.height/2:Math.min(100,end.height*.2);
+  initial=r?Math.max(.28,Math.min(.48,r.width/end.width)):.56;
+  // Hold a small first frame while the browser paints the player and backdrop.
+  // Native focus and controls are available immediately.
+  opening=sheet.animate(zoom.map((z,i)=>({
+   transform:pose(dx*(1-travel[i]),dy*(1-travel[i]),initial+(1-initial)*z),
+   opacity:Math.min(1,.24+i*.15)
+  })),{duration,delay:16,fill:'backwards'});
+  startPop(opening);
  }
  function dismiss(){
   if(!sheet.open||closing)return;
@@ -94,8 +120,8 @@ export function cardMotion({wrap,sheet,body,reduced}){
   opening?.cancel();
   sheet.dataset.leaving='';
   closing=sheet.animate([{transform,opacity},{
-   transform:'translate('+dx*.48+'px,'+dy*.48+'px) scale(.955)',opacity:0
-  }],{duration:155,easing:'cubic-bezier(.4,0,.62,.5)',fill:'forwards'});
+   transform:pose(dx,dy,initial),opacity:0
+  }],{duration:215,easing:'cubic-bezier(.45,.06,.56,1)',fill:'forwards'});
   closing.onfinish=()=>{if(sheet.open)sheet.close();reset()};
  }
  function reset(){

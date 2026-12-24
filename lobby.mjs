@@ -1,5 +1,5 @@
 import {actor,poster,setActor,wordPlayer} from './coach.mjs?v=08';
-import {cardMotion} from './card-motion.mjs?v=081';
+import {cardMotion} from './card-motion.mjs?v=082';
 import {icon} from './icons.mjs';
 import {makeTransport,waveform} from './instrument.mjs';
 import {tracks as albums,cover,time,pad} from './catalog.mjs';

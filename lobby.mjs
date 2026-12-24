@@ -1,4 +1,4 @@
-import './companions.mjs?v=11';
+import './companions.mjs?v=12';
 import {actor,poster,setActor,wordPlayer} from './coach.mjs?v=08';
 import {cardMotion} from './card-motion.mjs?v=082';
 import {icon} from './icons.mjs';
@@ -85,7 +85,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   const a=albums[index];
   if(!a)return;
   if(a.scope)return selectLevel(a.scope);
-  showSheet(`<div class="listen-art">${cover(a)}</div><div class="qeyebrow">试听曲目　${pad(Math.min(9,index))} / 09</div>
+  showSheet(`<sq-friends scene="listen" solo="cloud"></sq-friends><div class="listen-art">${cover(a)}</div><div class="qeyebrow">试听曲目　${pad(Math.min(9,index))} / 09</div>
     <h2 id="sheetTitle">${a.title}</h2><p>${a.artist}　·　<a class="credit" href="${a.url}" target="_blank" rel="noopener">Apple Music ↗</a></p>
     ${index>=9?'<select class="disc-tracks" aria-label="同专辑曲目">'+[9,14,15,16,17].map(n=>'<option value="'+n+'" '+(n===index?'selected':'')+'>'+albums[n].title+'</option>').join('')+'</select>':''}${waveform()}
     <div class="scrub"><span class="elapsed">0:00</span><input class="seek" data-track="${index}" aria-label="试听进度" type="range" min="0" max="1000" value="0"><span class="length">–:––</span></div>
@@ -113,14 +113,14 @@ export function createLobby({words,chart,lineText,models,music,settings}){
     <div class="track-heading"><h3>${full?'四句连唱':lineText(+v)}</h3>${best?`<small>最佳 ${best} / ${notes.length}</small>`:''}</div>
     ${full?`<div class="qtracks">${[0,1,2,3].map(i=>`<button data-level="${i}"><small>0${i+1}</small><span>${lineText(i)}</span>${icon('chev')}</button>`).join('')}</div>`:
       `<div class="qchips">${notes.map(({key:k})=>`<span><img data-pose="${k}" src="${poster(k)}" alt="" decoding="async">${words[k][0]}</span>`).join('')}</div>`}
-    <h3>挑战速度</h3><div class="qtempo">${speeds.map(([s,t,n])=>`<button data-speed="${s}" aria-pressed="${s===tempo.value}">${t} <b>${n}</b></button>`).join('')}</div>
+    <div class="sq-pace"><h3>挑战速度</h3><sq-friends scene="pace" solo="star"></sq-friends></div><div class="qtempo">${speeds.map(([s,t,n])=>`<button data-speed="${s}" aria-pressed="${s===tempo.value}">${t} <b>${n}</b></button>`).join('')}</div>
     <p class="qnotice" data-coverage>${coverage(v)}</p>
     <div class="pair"><button class="outline" data-launch="learn">${icon('book')} 分步教学</button><button class="qmainbtn" data-launch="play">${icon('play')} 开始挑战</button></div>
     ${full?'':'<button class="textlink backtracks" data-level="full">查看四句连唱</button>'}`,'track');
  }
  function library(){
   const list=filter==='seen'?keys.filter(k=>state.seen.includes(k)):filter==='new'?keys.filter(k=>!state.seen.includes(k)):keys;
-  main.innerHTML=`<div class="subpage"><div class="qtitle"><h1>手语图鉴</h1><span>已看 ${state.seen.length} / ${keys.length}</span>
+  main.innerHTML=`<div class="subpage"><div class="qtitle"><h1>手语图鉴</h1><sq-friends scene="library"></sq-friends><span>已看 ${state.seen.length} / ${keys.length}</span>
     <button class="qmainbtn" data-go="quiz">记忆挑战 ${icon('arrow')}</button></div>
    <div class="filters">${[['all','全部'],['new','未看过'],['seen','看过']].map(([k,t])=>`<button data-filter="${k}" aria-pressed="${filter===k}">${t}</button>`).join('')}<button class="textlink" data-go="source">图解来源 ↗</button></div>
    <div class="coachbar"><div role="group" aria-label="示范角色">${[['star','星絮'],['cloud','云团']].map(([a,n])=>`<button data-coach-pick="${a}" aria-pressed="${actor()===a}"><img src="./signquest-atlas/portraits/${a}-you.jpg" alt="">${n}</button>`).join('')}</div>
@@ -144,11 +144,11 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   const k=quiz.items[quiz.at];quiz.done=false;
   if(!k){
    record({mode:'quiz',hits:quiz.hits,total:5});
-   showSheet(`${icon('medal')}<h2 id="sheetTitle">答对了 ${quiz.hits} / 5 题</h2>
+   showSheet(`<sq-friends scene="done"></sq-friends>${icon('medal')}<h2 id="sheetTitle">答对了 ${quiz.hits} / 5 题</h2>
     <p>本次记录的是看图认词的成绩。</p><div class="pair"><button class="outline" data-go="library">回顾图鉴</button><button class="qmainbtn" data-go="quiz">再来一轮</button></div>`);return;
   }
   const opts=mix([k,...mix(keys.filter(a=>a!==k)).slice(0,2)]);
-  showSheet(`<div class="qeyebrow">记忆挑战 · ${quiz.at+1} / 5</div><h2 id="sheetTitle">这是哪个词？</h2>
+  showSheet(`<sq-friends scene="quiz"></sq-friends><div class="qeyebrow">记忆挑战 · ${quiz.at+1} / 5</div><h2 id="sheetTitle">这是哪个词？</h2>
    <img class="qphoto" src="${words[k][2]}" alt="待辨认的动作图解">
    <div class="qtempo">${opts.map(v=>`<button data-answer="${v}">${words[v][0]}</button>`).join('')}</div>
    <div id="verdict" role="status"></div>`);
@@ -157,6 +157,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   if(quiz.done)return;quiz.done=true;
   const k=quiz.items[quiz.at++],right=chosen===k;
   if(right)quiz.hits++;
+  body.querySelector('sq-friends')?.react(right?'five':'nod');
   for(const b of body.querySelectorAll('[data-answer]')){
    b.disabled=true;b.classList.toggle('correct',b.dataset.answer===k);
    if(b.dataset.answer===k)b.prepend('✓ ');
@@ -176,7 +177,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   <b>${Number.isFinite(r.score)?r.score+' 分　':''}${r.total?(r.mode==='quiz'?'答对 ':r.mode==='tap'?'节拍 ':'动作 ')+r.hits+' / '+r.total:'自由跟练'}</b>${icon('chev')}</button>`).join(''):`<div class="qempty">${icon('stats')}<p>完成一关，就能在这里回顾成绩。</p><button class="qmainbtn" data-go="levels">开始闯关 ${icon('arrow')}</button></div>`}</div>`;
  }
  function help(){
-  showSheet(`<div class="qeyebrow">SignQuest</div><h2 id="sheetTitle">怎么玩？</h2>
+  showSheet(`<sq-friends scene="help" solo="star"></sq-friends><div class="qeyebrow">SignQuest</div><h2 id="sheetTitle">怎么玩？</h2>
     <div class="steps"><b>01　选择一段音乐</b><p>滚动首页或点「开始闯关」。选《红色高跟鞋》可以挑战整段或单练一句，其他曲目可试听。第一次玩可以先选 0.6 倍速，看看分步教学。</p>
     <b>02　对着镜头做手语</b><p>双肩和双手一起入镜。看到图就可以做，尽量对准节拍。单手动作左右手都可以，画面只在本机处理。</p>
     <b>03　不开摄像头也能玩</b><p>选「空格节拍」，音符到判定线时按空格，只计节奏。选「只跟练」可以不计分练动作。按 Esc 暂停。</p></div>
@@ -218,7 +219,10 @@ export function createLobby({words,chart,lineText,models,music,settings}){
     e.preventDefault();return songCard(Number(song))
   }
   if(['home','levels','library','history'].includes(go))return visit(go,false,e.detail===0);
-  if(b.dataset.coachPick)return setActor(b.dataset.coachPick);
+  if(b.dataset.coachPick){
+   main.querySelector('[scene=library]')?.react('wave',b.dataset.coachPick);
+   return setActor(b.dataset.coachPick);
+  }
   if(go==='preview')return transport.toggle(b);
   if(go==='help')return help();
   if(go==='source')return get('aboutLink').click();
@@ -230,6 +234,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   if(word)return seeWord(word);
   if(speed){
    state.speed=speed;tempo.value=speed;save();
+   body.querySelector('[scene=pace]')?.react('dance',null,Number(speed));
    for(const el of body.querySelectorAll('[data-speed]'))el.setAttribute('aria-pressed',el===b);
   }
   if(launch){

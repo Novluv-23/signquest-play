@@ -1,5 +1,5 @@
 import {poster,demonstrate,clearDemo,tickDemo,holdDemo,replayDemo,recapMotion,stopRecap} from './coach.mjs?v=08';
-import {createLobby} from './lobby.mjs?v=11';
+import {createLobby} from './lobby.mjs?v=12';
 import {words, syllables, songTime, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs";
 import {VOCAB, Tracker} from "./dtw.mjs?v=08";
 import {trackBeat, deadline, judgeable} from "./game-dtw.mjs";
@@ -272,6 +272,7 @@ const TCOL = ['#0755ef','#007865','#ce4d15','#485275'];
 /* ---------------- feedback widgets ---------------- */
 function restartAnim(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function judge(text, tier, opts={}){
+  if(tier===0||tier===1)$('hud').querySelector('sq-friends')?.react('clap');
   const j = $('judge');
   j.textContent = text;
   j.className = tier >= 0 ? 't'+tier : 'soft';
@@ -316,6 +317,7 @@ function showSign(key,beat=null,next=null){
   $('detailBtn').setAttribute('aria-expanded','false'); $('detailBtn').textContent = '更多提示';
   $('sign').alt = word + '的动作示范';
   demonstrate(key,settings.reduce,beat,next);
+  if(!beat)$('hud').querySelector('sq-friends')?.react('nod');
 }
 function toggleDetail(force){
   const d = $('detail'); d.hidden = force === undefined ? !d.hidden : !force;

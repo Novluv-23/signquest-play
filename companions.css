@@ -26,73 +26,73 @@
 @keyframes high-five{0%{opacity:0;transform:scale(.1)}30%{opacity:1;transform:scale(1) rotate(40deg)}100%{opacity:0;transform:translateY(-100%) scale(.18) rotate(120deg)}}
 
 
-.sq-body,.sq-joint{display:block;pointer-events:none;position:absolute;inset:0;transform-origin:50% 49.76%}
-.sq-body{background-size:1000% 1000%;background-repeat:no-repeat}
-[data-friend=star] .sq-body{background-image:url("./friends-star.webp?v=11")}
-[data-friend=cloud] .sq-body{background-image:url("./friends-cloud.webp?v=11")}
-#app .sq-tilt{position:absolute;top:1%;left:23%;width:54%;height:54%;transform-origin:50% 90%}
-.sq-jump{position:relative;transform-origin:50% 88%;filter:drop-shadow(0 3px 3px #33375d30)}
-
-
-sq-friends{--d:clamp(48px,5vw,78px);display:inline-flex;align-items:center;isolation:isolate;flex:none;vertical-align:middle}
-#app sq-friends button[data-friend]{display:block;position:relative;flex:none;width:var(--d);height:var(--d);padding:0;border:0;background:transparent;cursor:pointer;line-height:1;border-radius:50%;color:#141728;touch-action:manipulation;user-select:none;outline-offset:4px}
-sq-friends button+button{margin-left:calc(var(--d)*-.15)}
-sq-friends [data-friend=star]{--lean:-3deg}
-sq-friends [data-friend=cloud]{--lean:3deg;--delay:-1.9s}
-.sq-jump,.sq-tilt,#app sq-friends svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
-.sq-tilt,.sq-look{transition:transform .24s cubic-bezier(.24,.86,.28,1)}
-#app sq-friends svg{transform:rotate(var(--lean));transform-origin:50% 88%;filter:drop-shadow(0 2px 2px #1c114025)}
-#app sq-friends button:is(:hover,:focus-visible){z-index:3}
-#app sq-friends button:is(:hover,:focus-visible) svg{filter:drop-shadow(0 9px 7px #282f632f);scale:1.045;translate:0 -1%}
-#app sq-friends button svg{transition:scale .35s cubic-bezier(.22,1.55,.34,1),translate .25s ease-out,filter .25s}
-.sq-spark{position:absolute;top:45%;left:45%;width:13%;height:13%;pointer-events:none;opacity:0}
-sq-friends [data-hello]:after{content:attr(data-hello);display:block;position:absolute;z-index:5;pointer-events:none;left:50%;bottom:106%;transform:translateX(-50%);width:max-content;font:560 14px/1.2 var(--font-cn);color:#142239;background:#fffffff2;padding:.65em 1em;border-radius:18px 18px 18px 3px;box-shadow:0 5px 18px #252b4719;animation:hello-in .3s var(--fadeout)}
-@keyframes hello-in{from{opacity:0;translate:0 8px}}
-/* Align the lower silhouette with the tops of the glass wordmark's letters. */
-.artboard sq-friends{position:absolute;inset:0;display:block;z-index:2;pointer-events:none;--d:min(12vw,15.55svh)}
-#app .artboard sq-friends button[data-friend]{position:absolute;pointer-events:auto;margin:0;bottom:69.1%;left:calc(18% + var(--near,0) * (30.9% - var(--gap,.346) * var(--d)));translate:-50% 0}
-#app .artboard sq-friends button[data-friend=cloud]{left:calc(79.8% - var(--near,0) * (30.9% - var(--gap,.346) * var(--d)));bottom:69.1%;--d:min(12vw,15.55svh)}
-.artboard [data-friend]:before{content:"";position:absolute;bottom:-2%;left:22%;width:56%;height:9%;background:radial-gradient(ellipse,#30254244,transparent 70%);filter:blur(2px);z-index:-1}
-.artboard [data-hello]:after{bottom:auto;top:36%;left:89%;transform:none}
-.artboard [data-friend=cloud][data-hello]:after{left:auto;right:89%;border-radius:17px 17px 3px 17px}
-.rack-title sq-friends,.qtitle sq-friends{--d:clamp(40px,min(4.2vw,6.5svh),68px)}
-:is(.rack-title,.qtitle) sq-friends [data-hello]:after{bottom:auto;top:98%}
-.rack-title:has([data-hello]){position:relative;z-index:3}
-.qtitle sq-friends{order:2;margin-left:auto}
+/* Keep each tap target centred on its own actor, including when hands meet. */
+sq-friends{--d:clamp(52px,5.5vw,88px);--stride:.53;position:relative;display:inline-flex;align-items:center;justify-content:center;isolation:isolate;flex:none;vertical-align:middle}
+#app sq-friends button[data-friend]{display:block;position:relative;flex:none;width:calc(var(--d) * var(--stride));height:var(--d);padding:0;border:0;margin:0;background:transparent;box-shadow:none;cursor:pointer;line-height:1;border-radius:35%;touch-action:manipulation;user-select:none;outline-offset:3px;overflow:visible;transform:none;transition:none}
+#app sq-friends button[data-friend=cloud]{--delay:-2.17s;--blink:4.7s}
+.sq-jump,.sq-body,.sq-joint,#app .sq-tilt,#app sq-friends svg{display:block;pointer-events:none;position:absolute;overflow:visible}
+.sq-jump{top:0;left:50%;margin-left:calc(var(--d) * -.5);width:var(--d);height:var(--d);filter:drop-shadow(0 3px 2px #29255226)}
+.sq-body,.sq-joint{inset:0;transform-origin:50% 43.76%}
+.sq-body{background-size:1400% 1400%;background-repeat:no-repeat}
+[data-friend=star] .sq-body{background-image:url("./cast-star.webp?v=12")}
+[data-friend=cloud] .sq-body{background-image:url("./cast-cloud.webp?v=12")}
+#app .sq-tilt{top:0;left:25.7%;width:48.6%;height:48.6%;transform-origin:50% 90%;transition:transform .32s cubic-bezier(.2,.82,.26,1)}
+#app sq-friends svg{inset:0;width:100%;height:100%;margin:0;transform-origin:50% 85%;filter:drop-shadow(0 2px 2px #22133c25)}
+.sq-look{transition:transform .15s ease-out}
+.sq-blink{transform-origin:192px 210px}
+.sq-spark{z-index:5;position:absolute;pointer-events:none;width:calc(var(--d)*.14);height:calc(var(--d)*.14);top:24%;left:calc(50% - var(--d)*.07);opacity:0;background:#ffcc3c;animation:high-five .44s ease-out}
+#app sq-friends button:focus-visible{outline:2px solid var(--sq-hit,#205be7)}
+.artboard sq-friends{position:absolute;inset:0;display:block;z-index:2;pointer-events:none;--d:min(12vw,15.55svh);--stride:.72}
+#app .artboard sq-friends button[data-friend]{position:absolute;pointer-events:auto;bottom:68.8%;left:18%;translate:-50% 0}
+#app .artboard sq-friends button[data-friend=cloud]{left:79.8%}
+.artboard [data-friend]:before{content:"";position:absolute;bottom:-1%;left:16%;width:68%;height:8%;background:radial-gradient(ellipse,#30254237,transparent 70%);filter:blur(2px);z-index:-1}
+.rack-title sq-friends,.qtitle sq-friends{--d:clamp(52px,min(5.7vw,8.5svh),82px);margin-block:calc(var(--d)*-.1)}
+.qtitle sq-friends:not([scene]){order:2;margin-left:auto}
 .rack-title,.qtitle{position:relative;z-index:2}
-.sq-cameraFrame sq-friends{position:absolute;left:50%;top:50%;translate:-50% -68%;gap:clamp(98px,min(24vh,15vw),200px);--d:min(11vw,18vh);pointer-events:none}
-.sq-cameraFrame sq-friends button{pointer-events:auto;margin:0}
+.sq-cameraFrame sq-friends{position:absolute;left:50%;top:50%;translate:-50% -68%;gap:clamp(135px,min(29vh,18vw),276px);--d:min(11vw,18vh);pointer-events:none}
+.sq-cameraFrame sq-friends button{pointer-events:auto}
 .sq-cameraFrame:has(#camPreview:not([hidden])) sq-friends{display:none}
 #sReady sq-friends{--d:min(17vw,20svh)}
 .sq-recapTop{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.sq-recapTop sq-friends{--d:min(5.6vw,8vh)}
-#sResults .sq-recapTop:has([data-hello]){z-index:2}
-.sq-recapTop [data-hello]:after{bottom:auto;top:100%}
-@media (prefers-reduced-motion:no-preference){
- :root:not(.reduce) sq-friends:not([data-act]) .sq-joint{animation:listen-in 3.9s var(--delay,0s) ease-in-out infinite}
- :root:not(.reduce) sq-friends:not([data-act]) .sq-body{animation:breathe 3.9s var(--delay,0s) ease-in-out infinite;transform-origin:50% 99%}
- :root:not(.reduce) :is(#sReady,#sResults) sq-friends .sq-jump{animation:cheer .95s .05s both}
- :root:not(.reduce) :is(#sReady,#sResults) sq-friends button+button .sq-jump{animation-delay:.21s}
+.sq-recapTop sq-friends{--d:min(7.4vw,10vh);margin-block:calc(var(--d)*-.08)}
+#sheet #qbody>sq-friends{position:absolute;right:61px;top:17px;--d:clamp(54px,8svh,74px)}
+#sheet #qbody>sq-friends[scene=listen]{left:9%;right:auto;top:44px}
+#qbody .sq-pace{display:flex;align-items:center;gap:15px;margin:0 0 12px}
+#qbody .sq-pace h3{margin:0}
+.sq-pace sq-friends{--d:clamp(45px,6.7svh,62px);margin-block:-18px -7px}
+.overlay .panel>sq-friends{position:absolute;right:78px;top:16px;--d:clamp(44px,6.6vh,65px)}
+#hud sq-friends{--d:clamp(40px,6.1vh,62px);margin:-7px 0 -7px 13px;pointer-events:none}
+#ovPause .sq-tilt{transform:rotate(-10deg) translateY(4%)}
+#ovPause .sq-blink{transform:scaleY(.12)}
+#ovPause sq-friends:after{content:"z";position:absolute;left:95%;top:-3%;color:#50609a;font:italic 650 14px/1 var(--sq-en,sans-serif);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ :root:not(.reduce) sq-friends .sq-body{animation:sq-breathe 3.85s var(--delay,0s) ease-in-out infinite;transform-origin:50% 98%}
+ :root:not(.reduce) sq-friends .sq-joint{animation:sq-rest 3.85s var(--delay,0s) ease-in-out infinite}
+ :root:not(.reduce) sq-friends:not([scene=pause]) .sq-blink{animation:sq-blink var(--blink,3.94s) var(--delay,0s) ease-in-out infinite}
+ :root:not(.reduce) #ovPause sq-friends:after{animation:sq-doze 2.5s ease-out infinite}
 }
-@keyframes breathe{0%,100%{scale:1}50%{scale:1.008 .978}}
-@keyframes listen-in{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 1.08%;rotate:2deg}}
-@keyframes cheer{0%{translate:0 12%;scale:.7}30%{translate:0 -18%;scale:1.05}60%{translate:0 0;scale:1}78%{translate:0 -6%}100%{translate:0 0}}
-@media(max-width:740px){
- .rack-title sq-friends{--d:35px}.rack-title p{display:none}
- .artboard sq-friends{--d:min(15vw,11.9svh)}
- #app .artboard sq-friends button[data-friend=cloud]{--d:min(14vw,11.7svh)}
- .sq-cameraFrame sq-friends{--d:min(13vw,11vh)}
+@keyframes sq-rest{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 .68%;rotate:1.25deg}}
+@keyframes sq-breathe{0%,100%{scale:1}50%{scale:1.005 .988}}
+@keyframes sq-blink{0%,68%,72%,100%{transform:scaleY(1)}70%{transform:scaleY(.08)}}
+@keyframes sq-doze{0%{opacity:0;transform:translate(0,4px) scale(.75)}36%{opacity:.86}100%{opacity:0;transform:translate(7px,-12px) scale(1.05)}}
+@media(max-height:650px){.artboard sq-friends{--d:min(13vw,14.3svh)}}
+@media(max-width:780px){
+ .artboard sq-friends{--d:min(15vw,12svh)}
+ .rack-title sq-friends,.qtitle sq-friends{--d:42px}.rack-title p{display:none}
+ .sq-cameraFrame sq-friends{--d:min(13vw,11vh);gap:27vw}
+ #sheet #qbody>sq-friends{--d:46px;top:12px;right:56px}
 }
-@media(max-width:460px){.rack-title sq-friends{display:none}}
-@media(prefers-reduced-motion:reduce){#app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:none!important;translate:none!important;transition:none!important}}
-.reduce #app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:none!important;translate:none!important;transition:none!important}
+@media(max-width:480px){
+ .qtitle:has([scene=library])>span{display:none}
+ .overlay .panel>sq-friends[scene=about]{display:none}
+ #sheet #qbody>sq-friends[scene=listen]{top:auto;bottom:14px;left:14px}
+}
+@media(prefers-reduced-motion:reduce){#app sq-friends *{animation:none!important;transition:none!important}}
+.reduce #app sq-friends *{animation:none!important;transition:none!important}
 
-
-@media(max-height:650px){.artboard sq-friends,#app .artboard sq-friends button[data-friend=cloud]{--d:min(13vw,14.3svh)}}
-@media(min-height:651px) and (max-width:780px){.artboard sq-friends,#app .artboard sq-friends button[data-friend=cloud]{--d:min(15vw,12svh)}}
-@media(prefers-reduced-motion:reduce){.sq-body{background-position:0 0!important}}
-.reduce .sq-body{background-position:0 0!important}
-
-.artboard sq-friends[data-act=five] button[data-friend]{will-change:left}
-#app sq-friends[data-act=five] button:is(:hover,:focus-visible) svg{scale:1;translate:none}
-.sq-spark{z-index:5}
+/* Do not paint a partial character, even when returning on a slow connection. */
+sq-friends:not([data-ready]){visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ :root:not(.reduce) sq-friends[data-ready]{animation:sq-enter .18s ease-out both}
+}
+@keyframes sq-enter{from{opacity:0}to{opacity:1}}

@@ -1,60 +1,80 @@
-/* The two sides of the glass curtain carry the cast offstage. */
+/* Both performers share the same 5 x 4 rig sequence in the intro and lobby. */
+#curtain{animation:unveil-safe .1s 8s forwards}
+#curtain.rolling{animation:none}
 #curtain .veil{background:radial-gradient(115% 84% at 99% 5%,#76689552,transparent 62%),linear-gradient(100deg,#101221,#202237 93%,#48466a 98.8%,#bfe2ff 99.7%,#fff)}
 #curtain .right{background:radial-gradient(120% 90% at 94% 8%,#457c8e66,transparent 60%),linear-gradient(100deg,#101221,#1b2938 93%,#3f6274 98.8%,#b2eddc 99.7%,#fff)}
-#curtain.rolling .veil{animation-delay:1.17s;animation-duration:.94s}
-#curtain .wordmark{top:54%;font-size:clamp(42px,min(8.3vw,15vh),168px)}
-#curtain .wake{top:77%;height:4vh}
-#curtain.rolling :is(.wordmark,small,.wake){animation:cast-type 1.5s ease both}
-#curtain .cast{--d:min(17vw,23vh,236px);width:var(--d);bottom:48%;filter:drop-shadow(0 .65em 15px #050b1f59);transform-origin:50% 65%}
+#curtain.rolling .veil{animation-delay:2.61s;animation-duration:.93s}
+#curtain .wordmark{top:59%;font-size:clamp(42px,min(8.3vw,15vh),168px)}
+#curtain .wake{top:80%;height:4vh}
+#curtain.rolling :is(.wordmark,small,.wake){animation:cast-type 2.91s ease both}
+#curtain .cast{--d:min(39vw,45svh,540px);width:var(--d);height:var(--d);bottom:44%;filter:drop-shadow(0 .7em 15px #050b1f55);transform-origin:50% 92%;left:calc(50% - var(--d)*.5)}
 #curtain:not(.rolling) :is(.cast,.wordmark,.wake){opacity:0}
-#curtain .cast-star{right:50%;--side:-1}
-#curtain .cast-cloud{left:50%;--side:1}
-#curtain.rolling .cast{animation:meet 1.81s cubic-bezier(.28,.75,.35,1) both}
+#curtain .cast-star{--side:-1}
+#curtain .cast-cloud{--side:1}
+#curtain .cast:before{content:"";position:absolute;inset:94% 24% -3%;background:radial-gradient(ellipse,#08092191,transparent 69%);filter:blur(4px)}
+#curtain.rolling .cast{animation:meet 3.08s cubic-bezier(.29,.68,.31,1) both}
+#curtain.rolling .cast-cloud{animation-delay:.125s}
 #curtain .glint,.sq-spark{clip-path:polygon(50% 0,61% 34%,100% 50%,61% 64%,50% 100%,39% 64%,0 50%,39% 34%)}
-#curtain .glint{width:min(7vw,9vh);aspect-ratio:1;background:#fff;top:30%;opacity:0}
-#curtain.rolling .glint{animation:high-five .68s .55s both}
+#curtain .glint{width:min(4vw,6vh);aspect-ratio:1;background:#fff;bottom:calc(44% + min(27vw,31vh,370px));opacity:0}
+#curtain.rolling .glint{animation:high-five .75s .44s both}
+#curtain.rolling .sq-face{animation:nod 2.63s .1s ease-in-out both}
+#curtain.rolling .cast-cloud .sq-face{animation-delay:.27s}
 @keyframes meet{
- 0%{opacity:0;transform:translate(calc(var(--side)*180%),55%) rotate(calc(var(--side)*55deg)) scale(.35)}
- 22%{opacity:1;transform:translate(calc(var(--side)*37%),-10%) rotate(calc(var(--side)*14deg))}
- 34%{transform:translate(calc(var(--side)*-5%),4%) rotate(calc(var(--side)*-13deg)) scale(.95,1.04)}
- 47%{transform:translate(calc(var(--side)*25%),-13%) rotate(calc(var(--side)*12deg))}
- 66%{transform:translate(calc(var(--side)*17%),0) rotate(calc(var(--side)*5deg))}
- 74%{opacity:1;transform:translate(calc(var(--side)*8%),6%) rotate(calc(var(--side)*-6deg))}
- 100%{opacity:0;transform:translate(calc(var(--side)*190%),-24%) rotate(calc(var(--side)*42deg)) scale(.48)}
+ 0%{opacity:0;transform:translate(calc(var(--side)*118%),22%) rotate(calc(var(--side)*17deg)) scale(.55)}
+ 10%{opacity:1;transform:translate(calc(var(--side)*44%),-5%) rotate(calc(var(--side)*-7deg)) scale(1.02)}
+ 17%{transform:translateX(calc(var(--side)*32%)) scale(1.04,.94)}
+ 24%,76%{opacity:1;transform:translateX(calc(var(--side)*37%))}
+ 83%{opacity:1;transform:translateX(calc(var(--side)*36%)) scale(1.035,.93)}
+ 90%{opacity:1;transform:translate(calc(var(--side)*55%),-9%) rotate(calc(var(--side)*9deg))}
+ 100%{opacity:0;transform:translate(calc(var(--side)*151%),-5%) rotate(calc(var(--side)*22deg)) scale(.67)}
 }
-@keyframes cast-type{0%{opacity:0;transform:translateY(.25em)}22%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-.17em)}}
+@keyframes nod{
+ 0%,100%{transform:none}
+ 17%{transform:rotate(calc(var(--side)*-8deg)) translateY(3%)}
+ 34%,62%{transform:rotate(calc(var(--side)*4deg)) translateY(-1%)}
+ 48%,76%{transform:rotate(calc(var(--side)*-5deg)) translateY(1%)}
+ 90%{transform:rotate(calc(var(--side)*3deg))}
+}
+@keyframes cast-type{0%{opacity:0;transform:translateY(.25em)}19%,89%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-.17em)}}
 @keyframes high-five{0%{opacity:0;transform:scale(.1)}30%{opacity:1;transform:scale(1) rotate(40deg)}100%{opacity:0;transform:translateY(-100%) scale(.18) rotate(120deg)}}
+.sq-body{position:absolute;display:block;inset:0 -8.333333%;pointer-events:none;background-size:500% 400%;background-repeat:no-repeat}
+.cast-star .sq-body,[data-friend=star] .sq-body{background-image:url("./wave-star.webp?v=10")}
+.cast-cloud .sq-body,[data-friend=cloud] .sq-body{background-image:url("./wave-cloud.webp?v=10")}
+#curtain .sq-face,#app .sq-tilt{display:block;position:absolute;top:0;left:20%;width:60%;height:60%;transform-origin:50% 88%;pointer-events:none}
+#curtain .sq-face{filter:drop-shadow(0 5px 6px #1b103b40)}
+.sq-jump{position:relative;transform-origin:50% 88%;filter:drop-shadow(0 3px 3px #33375d30)}
+
 
 sq-friends{--d:clamp(48px,5vw,78px);display:inline-flex;align-items:center;isolation:isolate;flex:none;vertical-align:middle}
 #app sq-friends button[data-friend]{display:block;position:relative;flex:none;width:var(--d);height:var(--d);padding:0;border:0;background:transparent;cursor:pointer;line-height:1;border-radius:50%;color:#141728;touch-action:manipulation;user-select:none;outline-offset:4px}
-sq-friends button+button{margin-left:calc(var(--d)*-.12)}
-sq-friends [data-friend=star]{--lean:-7deg}
-sq-friends [data-friend=cloud]{--lean:7deg;--delay:-1.9s}
+sq-friends button+button{margin-left:calc(var(--d)*-.23)}
+sq-friends [data-friend=star]{--lean:-3deg}
+sq-friends [data-friend=cloud]{--lean:3deg;--delay:-1.9s}
 .sq-jump,.sq-tilt,#app sq-friends svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
 .sq-tilt,.sq-look{transition:transform .24s cubic-bezier(.24,.86,.28,1)}
-#app sq-friends svg{transform:rotate(var(--lean));filter:drop-shadow(0 4px 4px #33375d2b)}
+#app sq-friends svg{transform:rotate(var(--lean));transform-origin:50% 88%;filter:drop-shadow(0 2px 2px #1c114025)}
 #app sq-friends button:is(:hover,:focus-visible){z-index:3}
-#app sq-friends button:is(:hover,:focus-visible) svg{filter:drop-shadow(0 9px 7px #282f632f);scale:1.1;translate:0 -6%}
+#app sq-friends button:is(:hover,:focus-visible) svg{filter:drop-shadow(0 9px 7px #282f632f);scale:1.045;translate:0 -1%}
 #app sq-friends button svg{transition:scale .35s cubic-bezier(.22,1.55,.34,1),translate .25s ease-out,filter .25s}
 .sq-spark{position:absolute;top:45%;left:45%;width:13%;height:13%;pointer-events:none;opacity:0}
 sq-friends [data-hello]:after{content:attr(data-hello);display:block;position:absolute;z-index:5;pointer-events:none;left:50%;bottom:106%;transform:translateX(-50%);width:max-content;font:560 14px/1.2 var(--font-cn);color:#142239;background:#fffffff2;padding:.65em 1em;border-radius:18px 18px 18px 3px;box-shadow:0 5px 18px #252b4719;animation:hello-in .3s var(--fadeout)}
 @keyframes hello-in{from{opacity:0;translate:0 8px}}
 /* Align the lower silhouette with the tops of the glass wordmark's letters. */
-.artboard sq-friends{position:absolute;inset:0;display:block;z-index:2;pointer-events:none;--d:min(10.8vw,14.2svh)}
-#app .artboard sq-friends button[data-friend]{position:absolute;pointer-events:auto;margin:0;bottom:68.7%;left:19%;translate:-50% 0}
-#app .artboard sq-friends button[data-friend=cloud]{left:79%;bottom:68.8%;--d:min(9.8vw,13.7svh)}
-.artboard [data-friend]:before{content:"";position:absolute;bottom:6%;left:18%;width:64%;height:9%;background:radial-gradient(ellipse,#30254244,transparent 70%);filter:blur(2px);z-index:-1}
-.artboard [data-hello]:after{bottom:auto;top:36%;left:113%;transform:none}
-.artboard [data-friend=cloud][data-hello]:after{left:auto;right:113%;border-radius:17px 17px 3px 17px}
+.artboard sq-friends{position:absolute;inset:0;display:block;z-index:2;pointer-events:none;--d:min(12vw,15.55svh)}
+#app .artboard sq-friends button[data-friend]{position:absolute;pointer-events:auto;margin:0;bottom:69.1%;left:18%;translate:-50% 0}
+#app .artboard sq-friends button[data-friend=cloud]{left:79.8%;bottom:69.1%;--d:min(12vw,15.55svh)}
+.artboard [data-friend]:before{content:"";position:absolute;bottom:-2%;left:22%;width:56%;height:9%;background:radial-gradient(ellipse,#30254244,transparent 70%);filter:blur(2px);z-index:-1}
+.artboard [data-hello]:after{bottom:auto;top:36%;left:89%;transform:none}
+.artboard [data-friend=cloud][data-hello]:after{left:auto;right:89%;border-radius:17px 17px 3px 17px}
 .rack-title sq-friends,.qtitle sq-friends{--d:clamp(40px,min(4.2vw,6.5svh),68px)}
 :is(.rack-title,.qtitle) sq-friends [data-hello]:after{bottom:auto;top:98%}
 .rack-title:has([data-hello]){position:relative;z-index:3}
 .qtitle sq-friends{order:2;margin-left:auto}
 .rack-title,.qtitle{position:relative;z-index:2}
-.sq-cameraFrame sq-friends{position:absolute;left:50%;top:50%;translate:-50% -68%;gap:clamp(98px,min(24vh,15vw),200px);--d:min(9vw,15vh);pointer-events:none}
+.sq-cameraFrame sq-friends{position:absolute;left:50%;top:50%;translate:-50% -68%;gap:clamp(98px,min(24vh,15vw),200px);--d:min(11vw,18vh);pointer-events:none}
 .sq-cameraFrame sq-friends button{pointer-events:auto;margin:0}
 .sq-cameraFrame:has(#camPreview:not([hidden])) sq-friends{display:none}
-#sReady sq-friends{--d:min(14vw,17svh)}
+#sReady sq-friends{--d:min(17vw,20svh)}
 .sq-recapTop{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .sq-recapTop sq-friends{--d:min(5.6vw,8vh)}
 #sResults .sq-recapTop:has([data-hello]){z-index:2}
@@ -64,7 +84,7 @@ sq-friends [data-hello]:after{content:attr(data-hello);display:block;position:ab
  :root:not(.reduce) :is(#sReady,#sResults) sq-friends .sq-jump{animation:cheer .95s .05s both}
  :root:not(.reduce) :is(#sReady,#sResults) sq-friends button+button .sq-jump{animation-delay:.21s}
 }
-@keyframes perk{0%,73%,100%{translate:0 0}82%{translate:0 -7%}91%{translate:0 -1%}96%{translate:0 -2%}}
+@keyframes perk{0%,73%,100%{translate:0 0}82%{translate:0 -3%}91%{translate:0 -1%}96%{translate:0 -2%}}
 @keyframes cheer{0%{translate:0 12%;scale:.7}30%{translate:0 -18%;scale:1.05}60%{translate:0 0;scale:1}78%{translate:0 -6%}100%{translate:0 0}}
 @media(max-width:740px){
  .rack-title sq-friends{--d:35px}.rack-title p{display:none}
@@ -76,3 +96,8 @@ sq-friends [data-hello]:after{content:attr(data-hello);display:block;position:ab
 @media(prefers-reduced-motion:reduce){#app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:none!important;translate:none!important;transition:none!important}}
 .reduce #app sq-friends :is(svg,.sq-look,.sq-tilt){transform:none!important;scale:none!important;translate:none!important;transition:none!important}
 
+
+@media(max-height:650px){.artboard sq-friends,#app .artboard sq-friends button[data-friend=cloud]{--d:min(13vw,14.3svh)}}
+@media(min-height:651px) and (max-width:780px){.artboard sq-friends,#app .artboard sq-friends button[data-friend=cloud]{--d:min(15vw,12svh)}}
+@media(prefers-reduced-motion:reduce){.sq-body{background-position:0 0!important}}
+.reduce .sq-body{background-position:0 0!important}

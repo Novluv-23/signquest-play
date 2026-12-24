@@ -1,0 +1,683 @@
+{
+  "schema": 1,
+  "fps": 24,
+  "videoSize": [
+    720,
+    720
+  ],
+  "mirrored": false,
+  "roles": {
+    "star": "星絮",
+    "cloud": "云团"
+  },
+  "words": [
+    {
+      "key": "you",
+      "word": "你",
+      "pinyin": "nǐ",
+      "kind": "单手",
+      "order": 1,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "伸出食指，朝对方指去。本关练习图中第一种做法。",
+      "cue": "留意食指指向的方向。两台相机在角色的不同侧面，手都朝角色正前方伸出。",
+      "diagram": "stills/you-ref.jpg",
+      "viewMain": "左前方",
+      "viewAlternate": "右前方略俯视",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 20,
+          "endExclusive": 23,
+          "description": "右手抬到身前"
+        },
+        {
+          "start": 23,
+          "stop": 31,
+          "endExclusive": 34,
+          "description": "伸出食指，其余手指收起"
+        },
+        {
+          "start": 34,
+          "stop": 51,
+          "endExclusive": 57,
+          "description": "沿食指方向向前伸出"
+        },
+        {
+          "start": 57,
+          "stop": 68,
+          "endExclusive": 120,
+          "description": "朝对方指去，稍作停留"
+        }
+      ],
+      "player": "index.html#you",
+      "star": {
+        "main": "videos/star/you.mp4",
+        "alternate": "videos/star/you-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/you.mp4",
+        "alternate": "videos/cloud/you-angle.mp4"
+      }
+    },
+    {
+      "key": "like",
+      "word": "像",
+      "pinyin": "xiàng",
+      "kind": "单手",
+      "order": 2,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "食指、中指并拢直立，掌心斜向前，轻碰脸颊两下。",
+      "cue": "两次轻碰之间，食指和中指一起离开脸颊。可以切到右前方，观察指尖和脸颊的距离。",
+      "diagram": "stills/like-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "右前方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 36,
+          "endExclusive": 39,
+          "description": "右手食指、中指并拢直立"
+        },
+        {
+          "start": 39,
+          "stop": 50,
+          "endExclusive": 55,
+          "description": "掌心斜向前，轻碰脸颊"
+        },
+        {
+          "start": 55,
+          "stop": 61,
+          "endExclusive": 64,
+          "description": "指尖稍稍移开"
+        },
+        {
+          "start": 64,
+          "stop": 72,
+          "endExclusive": 120,
+          "description": "再轻碰一次"
+        }
+      ],
+      "player": "index.html#like",
+      "star": {
+        "main": "videos/star/like.mp4",
+        "alternate": "videos/star/like-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/like.mp4",
+        "alternate": "videos/cloud/like-angle.mp4"
+      }
+    },
+    {
+      "key": "blanket",
+      "word": "被子",
+      "pinyin": "bèi zi",
+      "kind": "双手",
+      "order": 3,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "两手从腹部一起向胸前提，想象把被子轻轻盖好。",
+      "cue": "想象两手捏着被沿。拇指在下，四指在上，两手一起从腹部提到胸前。",
+      "diagram": "stills/blanket-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "右前方略仰视",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 21,
+          "endExclusive": 24,
+          "description": "双手放在腹部前方"
+        },
+        {
+          "start": 24,
+          "stop": 29,
+          "endExclusive": 32,
+          "description": "拇指和四指之间留出空隙"
+        },
+        {
+          "start": 32,
+          "stop": 50,
+          "endExclusive": 60,
+          "description": "两手一起向上提"
+        },
+        {
+          "start": 60,
+          "stop": 74,
+          "endExclusive": 120,
+          "description": "提到胸前，像把被子盖好"
+        }
+      ],
+      "player": "index.html#blanket",
+      "star": {
+        "main": "videos/star/blanket.mp4",
+        "alternate": "videos/star/blanket-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/blanket.mp4",
+        "alternate": "videos/cloud/blanket-angle.mp4"
+      }
+    },
+    {
+      "key": "comfort",
+      "word": "舒服",
+      "pinyin": "shū fu",
+      "kind": "单手",
+      "order": 4,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "一手张开，掌心贴近胸前，逆时针转一圈，表情自然放松。",
+      "cue": "以做手语者自己的视角逆时针绕一圈。面对角色观看时，画面里的手沿顺时针方向移动。",
+      "diagram": "stills/comfort-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "右前方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 26,
+          "endExclusive": 30,
+          "description": "右手张开，掌心贴近胸前"
+        },
+        {
+          "start": 30,
+          "stop": 43,
+          "endExclusive": 48,
+          "description": "沿胸前向上绕"
+        },
+        {
+          "start": 48,
+          "stop": 61,
+          "endExclusive": 73,
+          "description": "放松表情，继续画圈"
+        },
+        {
+          "start": 73,
+          "stop": 92,
+          "endExclusive": 120,
+          "description": "绕一圈回到起点"
+        }
+      ],
+      "player": "index.html#comfort",
+      "star": {
+        "main": "videos/star/comfort.mp4",
+        "alternate": "videos/star/comfort-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/comfort.mp4",
+        "alternate": "videos/cloud/comfort-angle.mp4"
+      }
+    },
+    {
+      "key": "wind",
+      "word": "风",
+      "pinyin": "fēng",
+      "kind": "单手",
+      "order": 5,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "手掌立起、手指微曲，在身前左右来回轻扇。",
+      "cue": "手掌立起，手指保持轻微弯曲。观察手腕带动手掌左右移动的节奏。",
+      "diagram": "stills/wind-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "右前方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 27,
+          "endExclusive": 30,
+          "description": "竖起右手，手指微曲"
+        },
+        {
+          "start": 30,
+          "stop": 43,
+          "endExclusive": 48,
+          "description": "向身体内侧轻扇"
+        },
+        {
+          "start": 48,
+          "stop": 59,
+          "endExclusive": 64,
+          "description": "轻轻扇回外侧"
+        },
+        {
+          "start": 64,
+          "stop": 76,
+          "endExclusive": 120,
+          "description": "保持手形，再来回一次"
+        }
+      ],
+      "player": "index.html#wind",
+      "star": {
+        "main": "videos/star/wind.mp4",
+        "alternate": "videos/star/wind-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/wind.mp4",
+        "alternate": "videos/cloud/wind-angle.mp4"
+      }
+    },
+    {
+      "key": "guess",
+      "word": "猜",
+      "pinyin": "cāi",
+      "kind": "双手",
+      "order": 6,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "左手五指分开，手背向外。右食指在左手食指与中指之间点两下，作思考状。",
+      "cue": "左手保持张开，右食指从后方伸向指缝。切换视角可以核对两只手的前后位置。",
+      "diagram": "stills/guess-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "右前方略俯视",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 29,
+          "endExclusive": 32,
+          "description": "左手五指分开，手背向外"
+        },
+        {
+          "start": 32,
+          "stop": 41,
+          "endExclusive": 44,
+          "description": "右食指对准左手食指与中指间的指缝"
+        },
+        {
+          "start": 44,
+          "stop": 50,
+          "endExclusive": 59,
+          "description": "向下轻点一下"
+        },
+        {
+          "start": 59,
+          "stop": 70,
+          "endExclusive": 120,
+          "description": "抬起，再轻点一下"
+        }
+      ],
+      "player": "index.html#guess",
+      "star": {
+        "main": "videos/star/guess.mp4",
+        "alternate": "videos/star/guess-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/guess.mp4",
+        "alternate": "videos/cloud/guess-angle.mp4"
+      }
+    },
+    {
+      "key": "unknown",
+      "word": "不明白",
+      "pinyin": "bù míng bai",
+      "kind": "单手",
+      "order": 7,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "一手横立，四指并拢，从前额一侧移向另一侧，同时弯曲手指，带疑惑表情。",
+      "cue": "以角色自身为准，右手从额头左侧移到右侧。切到副视角，观察四个指尖怎样向掌心弯曲。",
+      "diagram": "stills/unknown-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "左前方仰视",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 25,
+          "endExclusive": 28,
+          "description": "右手抬起，四指并拢"
+        },
+        {
+          "start": 28,
+          "stop": 38,
+          "endExclusive": 42,
+          "description": "手横放在前额一侧"
+        },
+        {
+          "start": 42,
+          "stop": 57,
+          "endExclusive": 65,
+          "description": "沿前额向另一侧移动"
+        },
+        {
+          "start": 65,
+          "stop": 79,
+          "endExclusive": 120,
+          "description": "同时弯曲手指，露出疑惑表情"
+        }
+      ],
+      "player": "index.html#unknown",
+      "star": {
+        "main": "videos/star/unknown.mp4",
+        "alternate": "videos/star/unknown-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/unknown.mp4",
+        "alternate": "videos/cloud/unknown-angle.mp4"
+      }
+    },
+    {
+      "key": "wrist",
+      "word": "手腕",
+      "pinyin": "shǒu wàn",
+      "kind": "双手",
+      "order": 8,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "抬起一只手，用另一手的食指指向它的手腕。",
+      "cue": "分清手掌和前臂的交界。先看左手腕的位置，再看右手食指指向哪里。",
+      "diagram": "stills/wrist-ref.png",
+      "viewMain": "正面",
+      "viewAlternate": "右前方略俯视",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 26,
+          "endExclusive": 29,
+          "description": "抬起左手，手背朝外"
+        },
+        {
+          "start": 29,
+          "stop": 38,
+          "endExclusive": 40,
+          "description": "伸出右手食指"
+        },
+        {
+          "start": 40,
+          "stop": 51,
+          "endExclusive": 55,
+          "description": "把食指移向左手腕"
+        },
+        {
+          "start": 55,
+          "stop": 66,
+          "endExclusive": 120,
+          "description": "指向手腕，稍作停留"
+        }
+      ],
+      "player": "index.html#wrist",
+      "star": {
+        "main": "videos/star/wrist.mp4",
+        "alternate": "videos/star/wrist-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/wrist.mp4",
+        "alternate": "videos/cloud/wrist-angle.mp4"
+      }
+    },
+    {
+      "key": "perfume",
+      "word": "香水",
+      "pinyin": "xiāng shuǐ",
+      "kind": "单手",
+      "order": 9,
+      "duration": 8.0,
+      "frameCount": 192,
+      "original": "跟图从（一）做到（二），最后做出按喷头的动作。",
+      "cue": "先看鼻前的起手和竖起的拇指，再看食指如何按下、松开。图里的三个位置在这里分开演示。",
+      "diagram": "stills/perfume-ref.jpg",
+      "viewMain": "左前方",
+      "viewAlternate": "右侧方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 36,
+          "endExclusive": 44,
+          "description": "右手指尖收拢，靠近鼻前"
+        },
+        {
+          "start": 44,
+          "stop": 68,
+          "endExclusive": 76,
+          "description": "手向外移，竖起拇指"
+        },
+        {
+          "start": 76,
+          "stop": 93,
+          "endExclusive": 96,
+          "description": "换成握瓶状，食指抬起"
+        },
+        {
+          "start": 96,
+          "stop": 103,
+          "endExclusive": 111,
+          "description": "在第一处按下食指"
+        },
+        {
+          "start": 111,
+          "stop": 129,
+          "endExclusive": 137,
+          "description": "移到中间，再按一次"
+        },
+        {
+          "start": 137,
+          "stop": 154,
+          "endExclusive": 192,
+          "description": "移到另一侧，按下后松开"
+        }
+      ],
+      "player": "index.html#perfume",
+      "star": {
+        "main": "videos/star/perfume.mp4",
+        "alternate": "videos/star/perfume-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/perfume.mp4",
+        "alternate": "videos/cloud/perfume-angle.mp4"
+      }
+    },
+    {
+      "key": "scent",
+      "word": "芬芳",
+      "pinyin": "fēn fāng",
+      "kind": "单手",
+      "order": 10,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "指尖靠近鼻前，再慢慢张开，表现闻到香气。",
+      "cue": "留意鼻前的短暂停顿。手指离开鼻尖时逐渐张开，表情也随之放松。",
+      "diagram": "stills/scent-ref.jpg",
+      "viewMain": "左前方",
+      "viewAlternate": "右侧方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 32,
+          "endExclusive": 34,
+          "description": "右手指尖自然收拢"
+        },
+        {
+          "start": 34,
+          "stop": 45,
+          "endExclusive": 51,
+          "description": "靠近鼻尖，稍作停顿"
+        },
+        {
+          "start": 51,
+          "stop": 64,
+          "endExclusive": 71,
+          "description": "指尖向外移动，慢慢张开"
+        },
+        {
+          "start": 71,
+          "stop": 80,
+          "endExclusive": 120,
+          "description": "五指展开，保持片刻"
+        }
+      ],
+      "player": "index.html#scent",
+      "star": {
+        "main": "videos/star/scent.mp4",
+        "alternate": "videos/star/scent-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/scent.mp4",
+        "alternate": "videos/cloud/scent-angle.mp4"
+      }
+    },
+    {
+      "key": "love",
+      "word": "爱不释手",
+      "pinyin": "ài bù shì shǒu",
+      "kind": "双手",
+      "order": 11,
+      "duration": 8.0,
+      "frameCount": 192,
+      "original": "左手竖起拇指，右手先轻抚左手背，再向下张开，最后摆手、摇头。",
+      "cue": "左手拇指一直竖起。右手轻抚、向下张开，再转成竖掌摆动，头也跟着轻摇。",
+      "diagram": "stills/love-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "右前方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 25,
+          "endExclusive": 28,
+          "description": "左手竖起拇指"
+        },
+        {
+          "start": 28,
+          "stop": 41,
+          "endExclusive": 45,
+          "description": "右手移到左手背前"
+        },
+        {
+          "start": 45,
+          "stop": 60,
+          "endExclusive": 67,
+          "description": "向下轻抚左手背"
+        },
+        {
+          "start": 67,
+          "stop": 90,
+          "endExclusive": 100,
+          "description": "右手向下，五指张开"
+        },
+        {
+          "start": 100,
+          "stop": 123,
+          "endExclusive": 127,
+          "description": "右手转成竖掌"
+        },
+        {
+          "start": 127,
+          "stop": 156,
+          "endExclusive": 192,
+          "description": "摆动右手，同时轻轻摇头"
+        }
+      ],
+      "player": "index.html#love",
+      "star": {
+        "main": "videos/star/love.mp4",
+        "alternate": "videos/star/love-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/love.mp4",
+        "alternate": "videos/cloud/love-angle.mp4"
+      }
+    },
+    {
+      "key": "red",
+      "word": "红",
+      "pinyin": "hóng",
+      "kind": "单手",
+      "order": 12,
+      "duration": 5.0,
+      "frameCount": 120,
+      "original": "食指、中指并拢，指尖触唇。",
+      "cue": "对照「像」来看。两者都用并拢的食指和中指，这里指尖轻触嘴唇，随后向外移开。",
+      "diagram": "stills/red-ref.jpg",
+      "viewMain": "正面",
+      "viewAlternate": "右前方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 29,
+          "endExclusive": 33,
+          "description": "右手食指和中指并拢"
+        },
+        {
+          "start": 33,
+          "stop": 40,
+          "endExclusive": 44,
+          "description": "指尖向嘴唇靠近"
+        },
+        {
+          "start": 44,
+          "stop": 54,
+          "endExclusive": 61,
+          "description": "两指轻触嘴唇"
+        },
+        {
+          "start": 61,
+          "stop": 78,
+          "endExclusive": 120,
+          "description": "指尖向斜下方移开"
+        }
+      ],
+      "player": "index.html#red",
+      "star": {
+        "main": "videos/star/red.mp4",
+        "alternate": "videos/star/red-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/red.mp4",
+        "alternate": "videos/cloud/red-angle.mp4"
+      }
+    },
+    {
+      "key": "heels",
+      "word": "高跟鞋",
+      "pinyin": "gāo gēn xié",
+      "kind": "双手",
+      "order": 13,
+      "duration": 6.0,
+      "frameCount": 144,
+      "original": "双手按图做出鞋形，拇指和食指朝下，再交替向前。",
+      "cue": "把两只手想成两只鞋。食指像鞋尖，拇指像鞋跟。两手轮流抬起、向前、落下。",
+      "diagram": "stills/heels-ref.jpg",
+      "viewMain": "右前方略俯视",
+      "viewAlternate": "左前方",
+      "steps": [
+        {
+          "start": 0,
+          "stop": 30,
+          "endExclusive": 34,
+          "description": "双手拇指和食指朝下"
+        },
+        {
+          "start": 34,
+          "stop": 44,
+          "endExclusive": 54,
+          "description": "右手先向前迈一步"
+        },
+        {
+          "start": 54,
+          "stop": 64,
+          "endExclusive": 74,
+          "description": "换左手向前"
+        },
+        {
+          "start": 74,
+          "stop": 84,
+          "endExclusive": 94,
+          "description": "右手再向前"
+        },
+        {
+          "start": 94,
+          "stop": 104,
+          "endExclusive": 144,
+          "description": "左手跟上，保持鞋形"
+        }
+      ],
+      "player": "index.html#heels",
+      "star": {
+        "main": "videos/star/heels.mp4",
+        "alternate": "videos/star/heels-angle.mp4"
+      },
+      "cloud": {
+        "main": "videos/cloud/heels.mp4",
+        "alternate": "videos/cloud/heels-angle.mp4"
+      }
+    }
+  ],
+  "build": "0415a0315cfa"
+}

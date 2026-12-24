@@ -1,4 +1,5 @@
 import {actor,poster,setActor,wordPlayer} from './coach.mjs?v=08';
+import {cardMotion} from './card-motion.mjs?v=081';
 import {icon} from './icons.mjs';
 import {makeTransport,waveform} from './instrument.mjs';
 import {tracks as albums,cover,time,pad} from './catalog.mjs';
@@ -89,13 +90,13 @@ export function createLobby({words,chart,lineText,models,music,settings}){
  const syncMotion=()=>{if(scroll){const p=scroll.position;stopPreview();splash(p)}};
  get('setReduce').addEventListener('change',()=>queueMicrotask(syncMotion));
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',syncMotion);
+ const motion=cardMotion({wrap,sheet,body,reduced});
  let disposeWord;
  function showSheet(content,kind='info'){
   disposeWord?.();disposeWord=null;
   scroll?.stop();stopPreview();body.innerHTML=content;sheet.dataset.kind=kind;
   if(kind!=='track')delete sheet.dataset.scope;
-  if(!sheet.open)sheet.showModal();
-  if(!reduced())body.animate([{opacity:.25,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.18,.7,.22,1)'});
+  motion.show();
   sheet.scrollTop=0;get('qclose').focus({preventScroll:true});
  }
  function songCard(index){
@@ -221,12 +222,12 @@ export function createLobby({words,chart,lineText,models,music,settings}){
     if(word)main.querySelector('[data-word="'+word+'"]')?.focus({preventScroll:true});
   }
  });
- sheet.addEventListener('click',e=>{if(e.target===sheet){let r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()}});
+ sheet.addEventListener('click',e=>{if(e.target===sheet){let r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)motion.dismiss()}});
  sheet.addEventListener('keydown',e=>{
    if(sheet.dataset.kind!=='info'||!body.querySelector('[data-word]'))return;
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();body.querySelectorAll('[data-word]')[e.key==='ArrowLeft'?0:1].click()}
  });
- get('qclose').onclick=()=>sheet.close();
+ get('qclose').onclick=motion.dismiss;
  wrap.addEventListener('click',e=>{
   const b=e.target.closest('button,a[data-song]');if(!b)return;
   const {go,level,speed,launch,word,answer:ans,filter:f,song}=b.dataset;

@@ -37,7 +37,7 @@
 #sIntro .replay:hover{background:white}
 .rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap);padding-bottom:1.9svh}
 .album{min-width:0;text-decoration:none;color:inherit;position:relative;display:block}
-.destination{display:block;position:relative;aspect-ratio:1;border-radius:var(--disc-radius);transition:transform .38s cubic-bezier(.2,.9,.23,1.4),box-shadow .32s}
+.destination{display:block;position:relative;aspect-ratio:1;border-radius:var(--disc-radius);transition:transform .32s cubic-bezier(.18,.82,.24,1.12),box-shadow .26s var(--fadeout)}
 .viewport:not([data-view=grid]) .destination{visibility:hidden}
 .album .info{display:block;padding-top:clamp(6px,1.1svh,12px);opacity:var(--reveal);transform:translateY(calc((1 - var(--reveal))*10px))}
 .album .info>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.36}
@@ -86,3 +86,15 @@
 @keyframes wheel-hint{0%,75%,100%{transform:translate(-50%,0);opacity:1}45%{transform:translate(-50%,110%);opacity:.1}58%{transform:translate(-50%,0);opacity:0}}
 .reduce #sIntro .front .discover{display:none}
 @media(prefers-reduced-motion:reduce){#sIntro .front .discover{display:none!important}}
+
+/* Keep hover transforms separate from the press spring and scroll positions. */
+#sIntro .lexicon button{transition:transform .28s var(--fadeout),box-shadow .26s var(--fadeout)}
+#sIntro .album:active .destination,#sIntro .lexicon button:active{
+ transform:translateY(-1px);transition-duration:92ms;box-shadow:0 4px 12px -6px #16263b40
+}
+#sheet[data-motion]::backdrop{transition:opacity 170ms var(--fadeout);opacity:1}
+@starting-style{#sheet[data-motion][open]::backdrop{opacity:0}}
+#sheet[data-motion][data-leaving]::backdrop{opacity:0;transition:opacity 145ms ease-in-out}
+#sheet[data-leaving]>*{pointer-events:none}
+.reduce #sheet::backdrop{transition:none}
+@media(prefers-reduced-motion:reduce){#sheet[data-motion]::backdrop{transition:none}}

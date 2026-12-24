@@ -1,5 +1,5 @@
-import {VOCAB,prepare} from "./dtw.mjs";
-import {BASE_SIGNS} from "./fallback.mjs";
+import {VOCAB,prepare} from "./dtw.mjs?v=08";
+import {BASE_SIGNS,BASE_RELEASE} from "./fallback.mjs?v=08";
 
 const ensure=ok=>{if(!ok)throw Error('识别数据校验未通过')};
 const MAX_BYTES=24*1024*1024;
@@ -60,7 +60,7 @@ async function fetchAsset(path,limit){
  }finally{clearTimeout(timer)}
 }
 export function createSync({keys,onChange=()=>{},request=fetchAsset,cache,offline=false}){
- let current={pool:Object.freeze(BASE_SIGNS.map(prepare)),m:{release:1}},staged=null,locked=false,inFlight,last=-Infinity;
+ let current={pool:Object.freeze(BASE_SIGNS.map(prepare)),m:{release:BASE_RELEASE}},staged=null,locked=false,inFlight,last=-Infinity;
  const dir=typeof location==='undefined'?'test':location.pathname.replace(/index\.html$/,'');
  const db=cache||(dir==='/candidate/'?{read:async()=>({}),save:async()=>{}}:storage(dir));
  function activate(){

@@ -228,10 +228,10 @@ export function prepare(sample) {
   return {word,seq,alternatives};
 }
 
-function frameCost(a,b,i,j,dim,offsetX,offsetY) {
+function frameCost(a,b,i,j,dim,offsetX,offsetY,adapt,swap=false) {
   let sum = 0;
   for (let k=0; k<dim; k+=WIDTH) {
-    const u=i*dim+k, v=j*dim+k;
+    const u=i*dim+k, v=j*dim+(swap?WIDTH-k:k);
     const x=a[u]-b[v]-offsetX, y=a[u+1]-b[v+1]-offsetY, z=a[u+2]-b[v+2];
     let shape=0, curl=0;
     for (let c=3; c<WIDTH-5; c++) {
@@ -242,14 +242,22 @@ function frameCost(a,b,i,j,dim,offsetX,offsetY) {
       const d = a[u+c]-b[v+c];
       curl += d*d;
     }
-    sum += 0.62*Math.sqrt(x*x+y*y)+0.10*Math.abs(z)+
-      0.44*Math.sqrt(shape/JOINTS.length)+0.38*Math.sqrt(curl/5);
+    // Across players, hand tilt and depth vary more than finger flexion.
+    const pos=Math.sqrt(x*x+y*y), pose=Math.sqrt(shape/JOINTS.length), bend=Math.sqrt(curl/5);
+    sum += adapt ? .48*pos+.07*Math.abs(z)+.30*pose+.56*bend
+                 : .62*pos+.10*Math.abs(z)+.44*pose+.38*bend;
+  }
+  // At a contact or wrist crossing, horizontal order can change from
+  // one frame to the next. Account for either pairing near the crossing.
+  if(adapt && !swap && dim===2*WIDTH && (Math.abs(a[i*dim]-a[i*dim+WIDTH])<.2 ||
+      Math.abs(b[j*dim]-b[j*dim+WIDTH])<.2)){
+    return Math.min(sum/2,.02+frameCost(a,b,i,j,dim,offsetX,offsetY,adapt,true));
   }
   return sum/(dim/WIDTH);
 }
 
 // Symmetric step weights give every complete alignment the same divisor.
-function dtw(a,b, rhythm=false) {
+function dtw(a,b, rhythm=false, upper=Infinity) {
   let penalty = 0;
   for (let k=0;k<a.count;k++) {
     const x=a.range[k], y=b.range[k];
@@ -264,22 +272,28 @@ function dtw(a,b, rhythm=false) {
       if(!rhythm || Math.sign(ref.turn)*cur.turn<-.045) return Infinity;
       penalty+=.04;
     }
-    penalty += Math.abs(x-y)*0.18/a.count;
+    penalty += Math.abs(x-y)*(rhythm ? .115 : .18)/a.count;
   }
   // A limited constant shift absorbs stance and camera framing. Do not
   // normalise each frame independently: travel, shape and height still matter.
   const adjust=rhythm;
-  const offsetX=adjust?Math.max(-.24,Math.min(.24,(a.midX-b.midX)*.68)):0;
-  const offsetY=adjust?Math.max(-.11,Math.min(.11,(a.midY-b.midY)*.48)):0;
+  const offsetX=adjust?Math.max(-.34,Math.min(.34,(a.midX-b.midX)*.80)):0;
+  const offsetY=adjust?Math.max(-.23,Math.min(.23,(a.midY-b.midY)*.66)):0;
+  // An alignment must cross each row. All remaining costs are nonnegative.
+  const bound=(upper-penalty)*2*STEPS;
+  if(bound<=0)return Infinity;
   let prev=new Float32Array(STEPS+1).fill(Infinity);
   let cur=new Float32Array(STEPS+1);
   prev[0]=0;
   for (let i=1; i<=STEPS; i++) {
     cur.fill(Infinity);
+    let floor=Infinity;
     for (let j=Math.max(1,i-BAND);j<=Math.min(STEPS,i+BAND);j++) {
-      const cost=frameCost(a.data,b.data,i-1,j-1,a.dim,offsetX,offsetY);
+      const cost=frameCost(a.data,b.data,i-1,j-1,a.dim,offsetX,offsetY,rhythm);
       cur[j]=Math.min(prev[j-1]+2*cost,prev[j]+cost+0.018,cur[j-1]+cost+0.018);
+      if(cur[j]<floor)floor=cur[j];
     }
+    if(floor>=bound)return Infinity;
     [prev,cur]=[cur,prev];
   }
   return prev[STEPS]/(2*STEPS)+penalty;
@@ -335,12 +349,20 @@ export function match(frames,templates,limit=DEFAULT_LIMIT,rhythm=false) {
       if(rhythm && VOCAB[word].minRange!==0 && (c.moving<2 || Math.max(...c.range)<.022)) continue;
       compared = true;
       for (const reference of references) {
-        const distance=dtw(reference,c,rhythm)+(rhythm && c.frames<6 ? .025 : 0);
+        const distance=dtw(reference,c,rhythm,byWord[word]?.distance)+(rhythm && c.frames<6 ? .025 : 0);
         if (distance<(byWord[word]?.distance??Infinity)) {
           byWord[word]={word,distance,frames:c.frames,ms:c.duration,track:c.track,mirrored:reference!==seq};
           if (origin) byWord[word].origin=origin;
         }
       }
+    }
+  }
+  // Score the pair as a whole when the recent window actually contains
+  // both hands and a plausible two-hand trajectory. Never infer a missing hand.
+  if(rhythm && frames.at(-1)?.h.length===2 && candidates[2]?.length){
+    const pair=Math.min(...Object.values(byWord).filter(x=>VOCAB[x.word].hands===2).map(x=>x.distance));
+    if(frames.slice(-5).filter(x=>x.h.length===2).length>=4){
+      for(const x of Object.values(byWord))if(VOCAB[x.word].hands===1)x.distance+=pair<=limit ? .15 : .08;
     }
   }
   const ranking=Object.values(byWord).sort((a,b)=>a.distance-b.distance);
@@ -389,7 +411,9 @@ export class Tracker {
     // A short but very clear sign can finish between two samples of the matcher.
     const clear=rhythm && hit && hit.distance<.245 && hit.ms>=300 &&
       (!report.ranking[1] || report.ranking[1].distance-hit.distance>.060);
-    if (hit && (clear || (hit.word===this.previous?.word && hit.track===this.previous.track))) {
+    // A fleeting partial pose while lifting the second hand is not a finished sign.
+    const stable=!rhythm || (hit && (hit.ms>=420 || hit.distance<.32));
+    if (hit && (clear || (stable && hit.word===this.previous?.word && hit.track===this.previous.track))) {
       if (hit.word!==this.confirmed?.word || hit.track!==this.confirmed.track) event=hit;
       this.confirmed=hit;
       this.lastHit=t;

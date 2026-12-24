@@ -1,3 +1,4 @@
+import {actor,poster,setActor,wordPlayer} from './coach.mjs?v=08';
 import {icon} from './icons.mjs';
 import {makeTransport,waveform} from './instrument.mjs';
 import {tracks as albums,cover,time,pad} from './catalog.mjs';
@@ -54,7 +55,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
     <div class="artboard"></div>
     <button class="discover" data-go="levels" aria-label="滚动选歌"><i></i>下滑选歌</button>
     <div class="low">
-      <div class="invitation"><p>看手语图解，跟着音乐做动作</p>
+      <div class="invitation"><p>看动作示范，跟着音乐做手语</p>
       <div class="actions"><button class="qmainbtn start" data-go="levels">${icon('play')} 开始闯关</button>
       <button class="listen" data-go="preview" data-track="0" data-label="试听音乐" aria-pressed="false">${icon('listen')} <span>试听音乐</span></button>
       </div></div>
@@ -88,7 +89,9 @@ export function createLobby({words,chart,lineText,models,music,settings}){
  const syncMotion=()=>{if(scroll){const p=scroll.position;stopPreview();splash(p)}};
  get('setReduce').addEventListener('change',()=>queueMicrotask(syncMotion));
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',syncMotion);
+ let disposeWord;
  function showSheet(content,kind='info'){
+  disposeWord?.();disposeWord=null;
   scroll?.stop();stopPreview();body.innerHTML=content;sheet.dataset.kind=kind;
   if(kind!=='track')delete sheet.dataset.scope;
   if(!sheet.open)sheet.showModal();
@@ -126,7 +129,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
     </div></div>
     <div class="track-heading"><h3>${full?'四句连唱':lineText(+v)}</h3>${best?`<small>最佳 ${best} / ${notes.length}</small>`:''}</div>
     ${full?`<div class="qtracks">${[0,1,2,3].map(i=>`<button data-level="${i}"><small>0${i+1}</small><span>${lineText(i)}</span>${icon('chev')}</button>`).join('')}</div>`:
-      `<div class="qchips">${notes.map(({key:k})=>`<span><img src="${words[k][2]}" alt="">${words[k][0]}</span>`).join('')}</div>`}
+      `<div class="qchips">${notes.map(({key:k})=>`<span><img data-pose="${k}" src="${poster(k)}" alt="" decoding="async">${words[k][0]}</span>`).join('')}</div>`}
     <h3>挑战速度</h3><div class="qtempo">${speeds.map(([s,t,n])=>`<button data-speed="${s}" aria-pressed="${s===tempo.value}">${t} <b>${n}</b></button>`).join('')}</div>
     <p class="qnotice" data-coverage>${coverage(v)}</p>
     <div class="pair"><button class="outline" data-launch="learn">${icon('book')} 分步教学</button><button class="qmainbtn" data-launch="play">${icon('play')} 开始挑战</button></div>
@@ -136,19 +139,22 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   const list=filter==='seen'?keys.filter(k=>state.seen.includes(k)):filter==='new'?keys.filter(k=>!state.seen.includes(k)):keys;
   main.innerHTML=`<div class="subpage"><div class="qtitle"><h1>手语图鉴</h1><span>已看 ${state.seen.length} / ${keys.length}</span>
     <button class="qmainbtn" data-go="quiz">记忆挑战 ${icon('arrow')}</button></div>
-   <div class="filters">${[['all','全部'],['new','未看过'],['seen','看过']].map(([k,t])=>`<button data-filter="${k}" aria-pressed="${filter===k}">${t}</button>`).join('')}<button class="textlink" data-go="source">图示来源 ↗</button></div>
-   <section class="lexicon">${list.map(k=>`<button data-word="${k}"><img src="${words[k][2]}" alt=""><span>${words[k][0]}${state.seen.includes(k)?icon('check'):icon('arrow')}</span></button>`).join('')}</section>
+   <div class="filters">${[['all','全部'],['new','未看过'],['seen','看过']].map(([k,t])=>`<button data-filter="${k}" aria-pressed="${filter===k}">${t}</button>`).join('')}<button class="textlink" data-go="source">图解来源 ↗</button></div>
+   <div class="coachbar"><div role="group" aria-label="示范角色">${[['star','星絮'],['cloud','云团']].map(([a,n])=>`<button data-coach-pick="${a}" aria-pressed="${actor()===a}"><img src="./signquest-atlas/portraits/${a}-you.jpg" alt="">${n}</button>`).join('')}</div>
+    <span>选择动作，查看分步示范</span><a href="./signquest-atlas/index.html?role=pair&view=dual&guide=1&speed=0.5#you" target="_blank" rel="noopener">双人慢练 ↗</a></div>
+   <section class="lexicon">${list.map(k=>`<button data-word="${k}"><img data-pose="${k}" src="${poster(k)}" alt="" decoding="async"><span>${words[k][0]}${state.seen.includes(k)?icon('check'):icon('arrow')}</span></button>`).join('')}</section>
    ${list.length?'':'<p class="qempty">'+(filter==='new'?'所有图解都看过了，试试记忆挑战吧。':'打开任意一张词卡，这里就会留下记录。')+'</p>'}</div>`;
  }
 
  function seeWord(k){
   const i=keys.indexOf(k),[t,d,img]=words[k];
   if(!state.seen.includes(k)){state.seen.push(k);save()}
-  const meta=k==='wrist'?'手腕位置示意':['unknown','guess','scent'].includes(k)?'词典图解 · 歌词意译选词':'国家通用手语 · 词典图解';
+  const meta='动作示范 · '+(window.SignQuestAtlas?.get(k)?.steps.length||'分')+' 步';
   showSheet(`<div class="qeyebrow">${i+1} / ${keys.length}　${meta}</div><h2 id="sheetTitle">${t}</h2>
-    <img class="qphoto" src="${img}" alt="${t}手语图解"><p>${d}</p>
+    <img class="qphoto" src="${img}" alt="${t}手语图解"><p class="coach-cue">${d}</p>
     <div class="pair"><button class="outline" data-word="${keys[(i+keys.length-1)%keys.length]}">上一个</button>
     <button class="qmainbtn" data-word="${keys[(i+1)%keys.length]}">下一个 ${icon('arrow')}</button></div>`);
+  disposeWord=wordPlayer(body,k,reduced());
  }
  function newQuiz(){quiz={items:mix(keys).slice(0,5),at:0,hits:0};question()}
  function question(){
@@ -206,7 +212,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
   }
  }
  sheet.addEventListener('close',()=>{
-  if(sheet.open)return;stopPreview();
+  if(sheet.open)return;disposeWord?.();disposeWord=null;stopPreview();
   if(page==='library'||page==='history'){
     const before=document.activeElement?.dataset,top=main.scrollTop;
     const word=before?.word;
@@ -229,6 +235,7 @@ export function createLobby({words,chart,lineText,models,music,settings}){
     e.preventDefault();return songCard(Number(song))
   }
   if(['home','levels','library','history'].includes(go))return visit(go,false,e.detail===0);
+  if(b.dataset.coachPick)return setActor(b.dataset.coachPick);
   if(go==='preview')return transport.toggle(b);
   if(go==='help')return help();
   if(go==='source')return get('aboutLink').click();
@@ -249,6 +256,9 @@ export function createLobby({words,chart,lineText,models,music,settings}){
  });
  wrap.addEventListener('change',e=>{if(e.target.matches('.disc-tracks'))songCard(Number(e.target.value))});
  const deepLink=()=>{
+  if(!wrap.hidden&&location.hash==='#library'){visit('library',true);return true}
+  const direct=location.hash.match(/^#learn-([a-z]+)$/);
+  if(!wrap.hidden&&direct&&keys.includes(direct[1])){visit('library',true);seeWord(direct[1]);return true}
   const found=location.hash.match(/^#song-(10|[1-9])$/);
   if(!found||wrap.hidden)return false;
   visit('levels',true);songCard(Number(found[1])-1);

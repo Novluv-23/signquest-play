@@ -1,9 +1,10 @@
-import {createLobby} from './lobby.mjs';
+import {poster,demonstrate,clearDemo,tickDemo,holdDemo,replayDemo,recapMotion,stopRecap} from './coach.mjs?v=08';
+import {createLobby} from './lobby.mjs?v=08';
 import {words, syllables, songTime, titleBeats, phrases, chart, lineStarts, clipSeconds} from "./game-chart.mjs";
-import {VOCAB, Tracker} from "./dtw.mjs";
+import {VOCAB, Tracker} from "./dtw.mjs?v=08";
 import {trackBeat, deadline, judgeable} from "./game-dtw.mjs";
 import {GameCamera} from "./game-camera.mjs";
-import {createSync} from "./model-sync.mjs";
+import {createSync} from "./model-sync.mjs?v=08";
 
 const $ = id => document.getElementById(id);
 const music = $('music'), video = $('video'), videoS = $('videoS');
@@ -59,7 +60,7 @@ function mountPlayViews(){
   $('progWrap').before($('stageTag'));
   $('progWrap').setAttribute('aria-label','本关进度');
   $('progWrap').insertAdjacentHTML('afterend','<div id="runMode"></div>');
-  $('demo').querySelector('figure').insertAdjacentHTML('afterbegin','<div id="sqSignHead"><span id="sqSignLabel">动作图解</span><span id="sqBeatNo"></span></div>');
+  $('demo').querySelector('figure').insertAdjacentHTML('afterbegin','<div id="sqSignHead"><span id="sqSignLabel">动作示范</span><span id="sqBeatNo"></span></div>');
   $('arena').insertAdjacentHTML('beforeend',
     '<div id="sqTurntable" hidden><div id="sqDeckTop"><span class="sq-led"></span><span id="sqDeckLabel"></span></div>'+
     '<div class="sq-discSpace"><button type="button" id="tapPad" aria-label="打拍，快捷键为空格" aria-keyshortcuts="Space">'+
@@ -108,8 +109,8 @@ function setModeUI(){
   $('runMode').textContent=modeName();
   $('sqDeckLabel').textContent=modeName();
   $('tapPad').disabled=mode!=='tap';
-  $('sqTapTip').innerHTML=mode==='tap'?'<kbd>空格</kbd> 或点唱片打拍':'看左侧图解，跟着节拍做动作';
-  $('countTip').textContent=mode==='tap'?'音符到达竖线时按空格':mode==='cam'?'跟着图解做手语':'看图跟练，不计分';
+  $('sqTapTip').innerHTML=mode==='tap'?'<kbd>空格</kbd> 或点唱片打拍':'看左侧示范，跟着节拍做动作';
+  $('countTip').textContent=mode==='tap'?'音符到达竖线时按空格':mode==='cam'?'跟着示范做手语':'看示范跟练，不计分';
   $('scoreLbl').textContent=mode==='tap'?'节拍得分':'动作得分';
   $('laneHint').textContent=mode==='tap'?'SPACE':'BEAT';
 }
@@ -185,7 +186,13 @@ const timers = new Set();
 const later = (fn, ms) => { const id = setTimeout(()=>{ timers.delete(id); fn(); }, ms); timers.add(id); return id; };
 const clearLater = () => { timers.forEach(clearTimeout); timers.clear(); };
 
-function setState(s){ S = s; $('app').dataset.state = s; ensureLoop(); }
+function setState(s){
+  if(s==='PAUSED')holdDemo(true);
+  else if(!['WORD_TUTORIAL','SENTENCE_PRACTICE','PLAYING'].includes(s)){
+    clearDemo();displayed='';displayBeat=null;
+  }else if(S==='PAUSED')holdDemo(sub==='count');
+  if(s!=='RESULTS')stopRecap();
+  S = s; $('app').dataset.state = s; ensureLoop(); }
 const SCREENS = ['sIntro','sSetup','sGame','sReady','sResults'];
 function screen(id){ for(const s of SCREENS) $(s).hidden = s !== id; }
 const say = t => { $('ariaLive').textContent = t; };
@@ -285,10 +292,15 @@ function banner(small, main, subtext, ms, cb){
 function hideBanner(){ $('banner').classList.remove('on'); }
 
 /* ---------------- sign picture / demo pane ---------------- */
-let displayed = '';
-function showSign(key){
+let displayed = '',displayBeat=null;
+const againPose=document.createElement('button');
+againPose.id='againPose';againPose.type='button';againPose.textContent='重播动作';againPose.onclick=replayDemo;
+$('sqSignHead').append(againPose);
+function showSign(key,beat=null,next=null){
   $('observe').hidden=mode!=='cam'||models.ready(key);
-  if(displayed === key)return;
+  if(displayed===key && displayBeat===beat)return;
+  displayBeat=beat;
+  againPose.hidden=!!beat;
   if(!settings.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     $('sign').animate([{transform:'scale(.97)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'});
   displayed = key;
@@ -297,9 +309,8 @@ function showSign(key){
   $('hint').textContent = (VOCAB[key].hands===1?'左右手均可 · ':'')+(shortHint[key] || '');
   $('detail').textContent = hint; $('detail').hidden = true;
   $('detailBtn').setAttribute('aria-expanded','false'); $('detailBtn').textContent = '更多提示';
-  $('caption').textContent = key === 'wrist' ? '手腕位置 · 情境示意' :
-    ['guess','unknown','scent'].includes(key) ? '词典动作图 · 歌词意译选词' : '国家通用手语 · 动作图解';
-  $('sign').src = src; $('sign').alt = word + '的动作图解';
+  $('sign').alt = word + '的动作示范';
+  demonstrate(key,settings.reduce,beat,next);
 }
 function toggleDetail(force){
   const d = $('detail'); d.hidden = force === undefined ? !d.hidden : !force;
@@ -310,8 +321,8 @@ function showNext(key, label){
   const box = $('nextBox');
   if(!key){ box.style.visibility = 'hidden'; return; }
   box.style.visibility = 'visible';
-  if($('nextWord').textContent!==words[key][0]){
-    $('nextImg').src=words[key][2]; $('nextImg').alt=words[key][0]+'的动作图解';
+  if($('nextWord').textContent!==words[key][0]||$('nextImg').dataset.pose!==key){
+    $('nextImg').dataset.pose=key;$('nextImg').src=poster(key); $('nextImg').alt=words[key][0]+'的动作示范';
     $('nextWord').textContent=words[key][0];
   }
   const l=$('nextLabel'), nextLabel=label||'下一个';
@@ -396,7 +407,7 @@ function receiveFrame(frame,data,flight){
     return;
   }
   tracker.push(frame);
-  const hit=tracker.detect(t,R?.pool||models.pool,undefined,context==="beat");
+  const hit=tracker.detect(t,R?.pool||models.pool,undefined,true);
   const live=h.length && t-tracker.lastHit<350 ? tracker.confirmed : null;
   const expected=context==='try'?plan.words[wi]:context==='follow'?chart[idxs[step]].key:displayed;
   const canScore=models.ready(expected);
@@ -443,7 +454,7 @@ function prepGameUI(kind){
   $('scoreBox').hidden = kind !== 'show' || mode==='watch';
   setModeUI();
   $('sqBeatNo').textContent='';
-  $('sqSignLabel').textContent=kind==='show'?'当前动作':'动作图解';
+  $('sqSignLabel').textContent=kind==='show'?'当前动作':'动作示范';
   dockMode(kind === 'show' ? 'play' : 'tut');
   clearJudge(); setCombo(0); clearPositionHint(); showNext(null);
   $('chips').hidden = kind !== 'sent';
@@ -510,6 +521,7 @@ function fullPlan(){
 }
 function stopAll(){
   stopClock(); clearLater(); hideBanner(); $('count').classList.remove('on');
+  clearDemo();displayed='';displayBeat=null;
   R = null; resetTracking(); particles.length = 0; fctx.clearRect(0,0,innerWidth,innerHeight);
 }
 function beginFlow(target, p){
@@ -539,8 +551,8 @@ function goSetup(target){
   $('setupHeading').textContent=target==='show'?'准备挑战':'分步教学';
   $('btnSetupGo').lastChild.textContent=target==='show'?'开始挑战':'开始教学';
   $('btnTap').hidden=target!=='show';
-  $('sqModeHint').textContent=target==='show'?'空格节拍只评节奏，跟练模式不计分。':'跟着图解学习，动作由自己确认。';
-  $('btnNoCam').lastChild.textContent=target==='show'?'只跟练':'看图跟练';
+  $('sqModeHint').textContent=target==='show'?'空格节拍只评节奏，跟练模式不计分。':'跟着示范学习，动作由自己确认。';
+  $('btnNoCam').lastChild.textContent=target==='show'?'只跟练':'看示范跟练';
   setState('CAMERA_SETUP');screen('sSetup');
   $('btnAllow').hidden=false; $('btnAllow').disabled=false;
   $('btnAllow').lastChild.textContent='开启摄像头';
@@ -561,7 +573,7 @@ function refreshIntro(){
   const msg='可识别 '+count+' / '+keys.length+' 个词'+(count===keys.length?' · 全部计分':count?' · 其余跟练':' · 本关仅跟练');
   $('coverCount').textContent=msg;
   const counted=[...new Set(keys.filter(models.ready))].map(k=>words[k][0]);
-  $('coverage').textContent=counted.length?'本关可识别 '+counted.length+' 个手语词'+(count<keys.length?'，其余动作只跟练':''):'本关仅跟练，不计动作分';
+  $('coverage').textContent=counted.length?'本关可识别 '+counted.length+' 个词　·　词库 v'+models.version+'　'+models.pool.length+' 条示范'+(count<keys.length?'，其余动作只跟练':''):'本关仅跟练，不计动作分';
 }
 function guideTry(){
   const text=sub==='try'?'对着摄像头做一遍，不限时':'慢慢跟做，不限时 · '+lineText(plan.sents[sIdx]);
@@ -587,8 +599,8 @@ function startWord(i){
   const key = plan.words[i];
   sub = 'watch'; subT = 0; tryActive = 0; resetTracking();
   $('sqBeatNo').textContent=(i+1)+' / '+plan.words.length;
-  showSign(key); layout(true); clearJudge(); clearPositionHint(); setCombo(0);
-  tutMsg('看图', mode === 'watch' ? '先看动作，再点下一步' : '看清动作后，试着跟做');
+  displayed='';showSign(key); layout(true); clearJudge(); clearPositionHint(); setCombo(0);
+  tutMsg('看示范', mode === 'watch' ? '先看动作，再点下一步' : '看清动作后，试着跟做');
   setBtns({primary: mode === 'cam' ? '试一试' : '下一步'});
   $('btnPrimary').focus({preventScroll:true});
   $('autoBar').hidden = true;
@@ -639,7 +651,7 @@ function startSentenceStage(){
   setState('SENTENCE_PRACTICE'); prepGameUI('sent');
   sub = 'intro'; subT = 0; sIdx = 0; reached = 0;
   $('autoBar').hidden=true; layout(true); setBtns({});
-  banner(scopeTitle(), '分句跟练', mode === 'watch' ? '看图示，跟着音乐做手语' : '跟着图解，把动作连起来', 1900);
+  banner(scopeTitle(), '分句跟练', mode === 'watch' ? '看示范，跟着音乐做手语' : '跟着示范，把动作连起来', 1900);
   tutMsg('', '');
 }
 function startSentence(k){
@@ -703,7 +715,7 @@ function startPlay(){
 function finishPrac(){
   stopClock();
   const total = R.scored.length, hits = st.hits, pct = hits / (total||1);
-  const msg = !total?'跟练完成':pct===1?'计分动作全部命中':hits?'已跟上 '+hits+' 拍':'再看一次动作图解';
+  const msg = !total?'跟练完成':pct===1?'计分动作全部命中':hits?'已跟上 '+hits+' 拍':'再看一次动作示范';
   const tier = pct === 1 ? 0 : pct >= .75 ? 1 : pct >= .5 ? 2 : hits > 0 ? 3 : -1;
   sub = 'sentDone'; subT = 0;
   dockMode('tut'); layout(false); showNext(null);
@@ -858,8 +870,12 @@ function updatePicture(t){
     $('sqBeatNo').textContent=(cur-R.lo+1)+' / '+(R.hi-R.lo+1)+' 拍';
     if(R.kind==='prac')renderChips(cur-R.lo);
   }
-  showSign(chart[cur].key);
   const nx = cur < R.hi ? chart[cur+1] : null;
+  if(R.motion?.index!==cur){
+    R.motion={index:cur,start:cur===R.lo?R.tStart:chart[cur].showAt,end:nx?.showAt??R.tEnd,rate:R.rate};
+  }
+  showSign(chart[cur].key,R.motion,nx?.key);
+  tickDemo(t);
   showNext(nx && (nx.key!=='red'||nx.at-t<.85) && nx.key, nx && nx.at - t < 1.6 ? '准备' : '下一个');
   if(R.kind === 'show') setProg((t-R.tStart)/(R.tEnd-R.tStart)*100);
 }
@@ -878,6 +894,7 @@ function audioFail(){
 function beginRun(){
   resetTracking();
   sub = R.kind === 'show' ? 'run' : 'play'; subT = 0;
+  holdDemo(false);
   lyricState = '';
   music.currentTime = R.tStart; music.playbackRate = R.rate;
   startClock();
@@ -892,7 +909,7 @@ function startShow(){
   $('scoreBox').hidden=R.scored.length===0;
   music.pause(); music.currentTime = R.tStart; music.playbackRate = R.rate;
   initLane(); layout(false); measureLane();
-  showScore(); updatePicture(R.tStart); drawLane(R.tStart); renderLyric(R.tStart);
+  showScore(); updatePicture(R.tStart); holdDemo(true); drawLane(R.tStart); renderLyric(R.tStart);
   sub = 'count'; subT = 0; countShown = -1;
   $('count').classList.add('on');
   $('timeLbl').textContent = R.rate+'×';
@@ -1049,10 +1066,12 @@ function renderRecap(watching){
   for(const key of items){
     const [label,text,src]=words[key],card=document.createElement('button');
     const img=document.createElement('img');
-    img.src=src;img.alt='';
-    card.type='button';card.append(img,label);card.setAttribute('aria-pressed','false');
+    img.dataset.pose=key;img.src=poster(key);img.alt='';
+    const tile=document.createElement('span');tile.className='recap-portrait';tile.append(img);
+    card.type='button';card.append(tile,label);card.setAttribute('aria-pressed','false');
     card.onclick=()=>{
      for(const b of cards.children)b.setAttribute('aria-pressed',String(b===card));
+     stopRecap();recapMotion(img,key,settings.reduce);
      hint.textContent='「'+label+'」'+text;
      if(!settings.reduce&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
        hint.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:165});
@@ -1089,7 +1108,7 @@ function finishShow(){
   $('resMetric').textContent = mode==='tap'?'节拍命中':'动作命中';
   $('resBest').textContent = st.best; $('resDone').textContent = total?st.hits + ' / ' + total:'未计分';
   resTarget = st.score; resT = 0; $('resScore').textContent = '0';
-  $('resNote').textContent = watching ? (mode==='watch'?'本次跟练未开启摄像头，不计分。':'这一句只跟练，不计分。可以回看下面的动作图解。')
+  $('resNote').textContent = watching ? (mode==='watch'?'本次跟练未开启摄像头，不计分。':'这一句只跟练，不计分。可以回看下面的动作示范。')
     : mode==='tap'?'空格节拍单独计分，本次未识别手语。':'共 '+all+' 拍，计分 '+total+' 拍。'+(unscored?unscored+' 拍只跟练，不影响命中率。':'评级反映动作匹配和节奏。');
   const list = $('reviewList'); list.replaceChildren();
   $('reviewSum').textContent = watching ? '回顾本关手语' : '识别 '+R.events.length+' 次 · 命中 '+st.hits+' 拍 · 待练 '+lastMissed.length+' 个词';
@@ -1114,7 +1133,7 @@ function finishShow(){
   }
   lastMissed.forEach(key => {
     const d = document.createElement('div'); d.className = 'revItem';
-    const img = document.createElement('img'); img.src = words[key][2]; img.alt = words[key][0] + '的动作图解';
+    const img = document.createElement('img'); img.dataset.pose=key;img.src=poster(key); img.alt = words[key][0] + '的动作示范';
     const box = document.createElement('div'); const b = document.createElement('b'); b.textContent = words[key][0];
     const p = document.createElement('p'); p.textContent = words[key][1];
     box.append(b, p); d.append(img, box); list.append(d);
